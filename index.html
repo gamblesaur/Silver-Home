@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joey Silver's Super Solid Home Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --ink:#0F2240;
+  --ink-2:#16314F;
+  --ink-3:#1C3B5E;
+  --paper:#EEF2F6;
+  --paper-2:#E3E9EF;
+  --paper-line:#CBD8E2;
+  --ledger:#142433;
+  --ledger-soft:#3E5366;
+  --chalk:#E3EAF2;
+  --chalk-soft:#9FB3C8;
+  --pewter:#8FA0AE;
+  --pewter-line:#2A4565;
+  --gain:#1F8A5F;
+  --gain-soft:#DEF0E7;
+  --gain-deep:#0E5A3C;
+  --amber:#C97A3D;
+  --amber-soft:#F7E9DC;
+  --amber-deep:#8C4F23;
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'IBM Plex Sans',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+  --radius:6px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--ink);
+  color:var(--chalk);
+  font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+.num{font-family:var(--font-mono);font-feature-settings:"tnum" 1;font-variant-numeric:tabular-nums;}
+
+/* ============ BLUEPRINT GRID BACKDROP ============ */
+.blueprint-bg{
+  position:fixed;inset:0;z-index:-1;
+  background-image:
+    linear-gradient(rgba(143,160,174,0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(143,160,174,0.07) 1px, transparent 1px);
+  background-size:28px 28px;
+  background-color:var(--ink);
+}
+
+/* ============ HEADER ============ */
+.app-header{
+  position:sticky;top:0;z-index:40;
+  background:var(--ink);
+  border-bottom:1px solid var(--pewter-line);
+  padding:14px 20px 16px;
+}
+.brand-row{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  max-width:1180px;margin:0 auto 12px;
+}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.brand .stamp-mark{
+  font-family:var(--font-display);font-weight:700;font-size:11px;letter-spacing:0.14em;
+  color:var(--ink);background:var(--chalk);padding:3px 7px;border-radius:3px;
+  transform:rotate(-3deg);display:inline-block;
+}
+.brand h1{
+  font-family:var(--font-display);font-weight:700;font-size:22px;line-height:1.1;margin:0;
+  color:var(--chalk);letter-spacing:-0.01em;
+}
+.brand h1 span{color:var(--pewter);font-weight:500;}
+.brand .tagline{
+  font-size:12.5px;color:var(--chalk-soft);margin:2px 0 0;font-style:italic;
+}
+.header-meta{font-size:11.5px;color:var(--chalk-soft);text-align:right;line-height:1.5;}
+.header-meta b{color:var(--chalk);font-weight:600;}
+
+.address-row{
+  max-width:1180px;margin:0 auto;display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;position:relative;
+}
+.address-input-wrap{flex:1 1 320px;position:relative;}
+.address-input{
+  width:100%;background:var(--ink-2);border:1px solid var(--pewter-line);color:var(--chalk);
+  font-family:var(--font-body);font-size:14.5px;padding:11px 14px;border-radius:var(--radius);
+  outline:none;
+}
+.address-input::placeholder{color:var(--chalk-soft);}
+.address-input:focus{border-color:var(--pewter);}
+.address-suggest{
+  position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--paper);
+  border-radius:var(--radius);box-shadow:0 10px 28px rgba(0,0,0,0.35);overflow:hidden;z-index:50;
+  max-height:260px;overflow-y:auto;display:none;border:1px solid var(--paper-line);
+}
+.address-suggest.is-open{display:block;}
+.address-suggest button{
+  display:block;width:100%;text-align:left;background:none;border:0;padding:9px 14px;
+  font-family:var(--font-body);font-size:13.5px;color:var(--ledger);cursor:pointer;
+}
+.address-suggest button:hover{background:var(--paper-2);}
+.address-suggest button .ssub{color:var(--ledger-soft);font-size:11.5px;display:block;}
+.btn-locate{
+  background:var(--chalk);color:var(--ink);border:0;border-radius:var(--radius);
+  font-family:var(--font-body);font-weight:600;font-size:13px;padding:0 16px;cursor:pointer;
+  display:flex;align-items:center;gap:6px;white-space:nowrap;
+}
+.btn-locate:hover{background:#fff;}
+.locale-chip{
+  font-size:12px;color:var(--chalk-soft);max-width:1180px;margin:8px auto 0;display:flex;gap:14px;flex-wrap:wrap;
+}
+.locale-chip b{color:var(--gain);font-weight:600;}
+.locale-chip .num{color:var(--chalk);}
+
+/* ============ TABS ============ */
+.tabbar{
+  max-width:1180px;margin:18px auto 0;padding:0 20px;display:flex;gap:6px;overflow-x:auto;
+}
+.tab-btn{
+  font-family:var(--font-display);font-weight:600;font-size:13px;letter-spacing:0.01em;
+  background:var(--ink-2);color:var(--chalk-soft);border:1px solid var(--pewter-line);
+  border-bottom:none;padding:10px 16px 9px;border-radius:7px 7px 0 0;cursor:pointer;white-space:nowrap;
+  position:relative;top:1px;
+}
+.tab-btn .tab-n{color:var(--pewter);font-family:var(--font-mono);margin-right:6px;}
+.tab-btn.is-active{background:var(--paper);color:var(--ledger);border-color:var(--paper-line);}
+.tab-btn.is-active .tab-n{color:var(--ledger-soft);}
+
+main{max-width:1180px;margin:0 auto;padding:0 20px 60px;}
+.panel{
+  background:var(--paper);border:1px solid var(--paper-line);border-radius:0 8px 8px 8px;
+  padding:26px;display:none;
+}
+.panel.is-active{display:block;}
+.panel-head{margin-bottom:18px;}
+.panel-head h2{
+  font-family:var(--font-display);font-size:19px;margin:0 0 4px;color:var(--ledger);font-weight:700;
+}
+.panel-head p{margin:0;color:var(--ledger-soft);font-size:13.5px;max-width:640px;line-height:1.5;}
+
+.panel-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start;}
+@media (max-width:880px){.panel-grid{grid-template-columns:1fr;}}
+
+/* ============ DRAFT INPUT COLUMN ============ */
+.draft{
+  background:var(--ink-2);border:1px solid var(--pewter-line);border-radius:8px;padding:18px 18px 6px;
+}
+.draft h3{
+  font-family:var(--font-display);font-size:12px;letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--pewter);margin:0 0 14px;font-weight:600;display:flex;align-items:center;gap:8px;
+}
+.draft h3::after{content:'';flex:1;height:1px;background:var(--pewter-line);}
+.field{display:block;margin-bottom:13px;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.field__label{
+  display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--chalk-soft);
+  margin-bottom:5px;
+}
+.field__label .hint{color:var(--pewter);font-size:10.5px;}
+.field__control{display:flex;align-items:center;background:var(--ink-3);border:1px solid var(--pewter-line);
+  border-radius:5px;overflow:hidden;}
+.field__control:focus-within{border-color:var(--pewter);}
+.field__prefix,.field__suffix{font-family:var(--font-mono);font-size:12.5px;color:var(--pewter);padding:0 9px;}
+.field__control input[type=number],.field__control input[type=text]{
+  flex:1;min-width:0;background:none;border:0;color:var(--chalk);font-family:var(--font-mono);
+  font-size:14px;padding:9px 6px;outline:none;
+}
+.field__control input[type=number]::-webkit-outer-spin-button,
+.field__control input[type=number]::-webkit-inner-spin-button{opacity:0.5;}
+.checkfield{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--chalk-soft);margin:10px 0 14px;line-height:1.4;}
+.checkfield input{margin-top:2px;accent-color:var(--gain);}
+select.field-select{
+  width:100%;background:var(--ink-3);border:1px solid var(--pewter-line);color:var(--chalk);
+  font-family:var(--font-mono);font-size:13.5px;padding:9px;border-radius:5px;outline:none;
+}
+.range-wrap{display:flex;align-items:center;gap:10px;}
+.range-wrap input[type=range]{flex:1;accent-color:var(--gain);}
+.range-readout{
+  font-family:var(--font-mono);font-size:13px;color:var(--chalk);background:var(--ink-3);
+  border:1px solid var(--pewter-line);border-radius:5px;padding:6px 9px;min-width:54px;text-align:center;
+}
+.divider-mini{height:1px;background:var(--pewter-line);margin:14px 0;}
+
+/* ============ LEDGER OUTPUT COLUMN ============ */
+.ledger{
+  background:linear-gradient(var(--paper),var(--paper)) , repeating-linear-gradient(transparent 0,transparent 27px,var(--paper-line) 28px);
+  background-blend-mode:normal;
+  border:1px solid var(--paper-line);border-radius:8px;padding:20px 22px 22px;position:relative;
+}
+.ledger-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px;flex-wrap:wrap;}
+.ledger-top .verdict-sub{font-size:12px;color:var(--ledger-soft);max-width:280px;line-height:1.45;}
+.verdict-amount{font-family:var(--font-mono);font-size:26px;font-weight:700;color:var(--ledger);line-height:1;}
+.verdict-amount.is-gain{color:var(--gain-deep);}
+.verdict-amount.is-amber{color:var(--amber-deep);}
+.verdict-amount small{font-family:var(--font-body);font-size:11px;font-weight:500;color:var(--ledger-soft);display:block;margin-top:3px;}
+
+.stamp{
+  display:inline-block;font-family:var(--font-display);font-weight:700;font-size:14px;
+  letter-spacing:0.1em;text-transform:uppercase;padding:7px 14px;border:3px double currentColor;
+  border-radius:4px;transform:rotate(-4deg);white-space:nowrap;
+}
+.stamp.stamp--gain{color:var(--gain-deep);background:var(--gain-soft);}
+.stamp.stamp--amber{color:var(--amber-deep);background:var(--amber-soft);}
+@keyframes stampDown{
+  0%{transform:rotate(-4deg) scale(2.6);opacity:0;}
+  55%{transform:rotate(-4deg) scale(0.9);opacity:1;}
+  100%{transform:rotate(-4deg) scale(1);opacity:1;}
+}
+.stamp.is-animating{animation:stampDown 280ms ease-out;}
+
+.bars{margin:16px 0;}
+.bar-row{margin-bottom:10px;}
+.bar-row .bar-label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ledger-soft);margin-bottom:4px;}
+.bar-row .bar-label .num{color:var(--ledger);font-weight:600;}
+.bar-track{height:11px;background:var(--paper-2);border-radius:6px;overflow:hidden;border:1px solid var(--paper-line);}
+.bar-fill{height:100%;border-radius:6px;transition:width .35s ease;}
+.bar-fill.fill-a{background:var(--gain);}
+.bar-fill.fill-b{background:var(--amber);}
+
+.ledger-rows{margin:14px 0;}
+.lrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--paper-line);font-size:13px;}
+.lrow:last-child{border-bottom:none;}
+.lrow .lbl{color:var(--ledger-soft);}
+.lrow .val{font-family:var(--font-mono);color:var(--ledger);font-weight:600;}
+.lrow.total{border-top:1px solid var(--ledger-soft);border-bottom:none;margin-top:4px;padding-top:9px;font-weight:700;}
+
+.comps-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px;}
+.comp-card{
+  background:var(--ink);color:var(--chalk);border-radius:6px;padding:10px 12px;position:relative;
+  border:1px solid var(--pewter-line);
+}
+.comp-card .ctag{
+  font-family:var(--font-mono);font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--pewter);
+  display:block;margin-bottom:4px;
+}
+.comp-card .cval{font-family:var(--font-mono);font-size:16px;font-weight:700;color:var(--chalk);}
+.comp-card .csrc{font-size:9.5px;color:var(--chalk-soft);display:block;margin-top:3px;}
+
+.comp-suggest{margin-top:18px;}
+.comp-suggest .cs-title{
+  font-family:var(--font-display);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--ledger-soft);display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;
+}
+.comp-suggest .cs-title .cs-hint{font-family:var(--font-body);font-size:11px;letter-spacing:0;text-transform:none;color:var(--ledger-soft);font-style:italic;font-weight:400;}
+.comp-suggest table{width:100%;border-collapse:collapse;}
+.comp-suggest td{padding:8px 4px;border-bottom:1px dashed var(--paper-line);font-size:12.5px;color:var(--ledger);vertical-align:middle;}
+.comp-suggest tr:last-child td{border-bottom:none;}
+.comp-suggest td.cs-label{color:var(--ledger-soft);}
+.comp-suggest td.cs-val{font-family:var(--font-mono);font-weight:600;white-space:nowrap;text-align:right;}
+.comp-suggest tr.cs-headrow td{padding-bottom:5px;border-bottom:1px solid var(--ledger-soft);}
+.comp-suggest td.cs-head{font-family:var(--font-body);font-weight:500;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:var(--ledger-soft);}
+.comp-suggest td.cs-btn{text-align:right;width:1%;}
+.comp-suggest .cs-note{font-size:11px;color:var(--ledger-soft);font-style:italic;margin-top:7px;}
+.comp-use-btn{
+  font-family:var(--font-mono);font-size:10.5px;background:var(--ink-2);color:var(--chalk);border:1px solid var(--pewter-line);
+  border-radius:4px;padding:4px 9px;cursor:pointer;white-space:nowrap;
+}
+.comp-use-btn:hover{background:var(--gain);border-color:var(--gain);color:#fff;}
+.comp-use-btn.is-current{background:var(--gain-soft);color:var(--gain-deep);border-color:var(--gain);cursor:default;}
+
+.foot-disclaimer{
+  margin-top:30px;padding-top:16px;border-top:1px solid var(--pewter-line);
+  font-size:11.5px;color:var(--chalk-soft);line-height:1.6;max-width:1180px;margin-left:auto;margin-right:auto;
+}
+.foot-disclaimer b{color:var(--pewter);}
+
+/* ============ WORLD TAB ============ */
+.world-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px;}
+.world-toolbar .field{margin:0;min-width:150px;}
+.fun-facts{
+  background:var(--ink);border:1px solid var(--pewter-line);border-radius:8px;padding:14px 16px;margin-bottom:18px;
+}
+.fun-facts .ftitle{font-family:var(--font-display);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--pewter);margin-bottom:8px;}
+.fun-facts ul{margin:0;padding:0;list-style:none;}
+.fun-facts li{font-size:13.5px;color:var(--chalk);padding:6px 0;border-bottom:1px dashed var(--pewter-line);}
+.fun-facts li:last-child{border-bottom:none;}
+.fun-facts li b{color:var(--gain);}
+.fun-facts li .amberb{color:var(--amber);font-weight:600;}
+
+.world-table-wrap{overflow-x:auto;border:1px solid var(--paper-line);border-radius:8px;background:var(--paper);}
+table.world-table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px;}
+table.world-table th{
+  font-family:var(--font-display);font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;
+  text-align:left;color:var(--ledger-soft);padding:10px 12px;background:var(--paper-2);cursor:pointer;
+  border-bottom:1px solid var(--paper-line);white-space:nowrap;user-select:none;
+}
+table.world-table th:hover{color:var(--ledger);}
+table.world-table th .arrow{font-size:9px;margin-left:3px;color:var(--gain);}
+table.world-table td{padding:9px 12px;border-bottom:1px solid var(--paper-line);color:var(--ledger);white-space:nowrap;}
+table.world-table td.num{font-family:var(--font-mono);}
+table.world-table tr.is-pinned{background:var(--gain-soft);}
+table.world-table tr.is-pinned td{font-weight:700;}
+table.world-table tr:hover td{background:rgba(0,0,0,0.025);}
+.cityname{font-weight:600;}
+.cityregion{display:block;font-size:10.5px;color:var(--ledger-soft);font-weight:400;}
+.pin-btn{
+  font-family:var(--font-mono);font-size:10.5px;background:var(--ink-2);color:var(--chalk);border:1px solid var(--pewter-line);
+  border-radius:4px;padding:3px 8px;cursor:pointer;
+}
+.pin-btn:hover{background:var(--ink-3);}
+.pin-btn.is-active{background:var(--gain);color:#fff;border-color:var(--gain);}
+
+.world-bars{margin-top:22px;}
+.world-bars h3{font-family:var(--font-display);font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ledger-soft);margin-bottom:12px;}
+
+@media (max-width:600px){
+  .verdict-amount{font-size:21px;}
+  .panel{padding:18px;}
+  .header-meta{display:none;}
+}
+
+/* ============ ACCESSIBILITY ============ */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, th:focus-visible{
+  outline:2px solid var(--gain);outline-offset:2px;
+}
+.tab-btn:focus-visible{outline-offset:-2px;}
+@media (prefers-reduced-motion: reduce){
+  .stamp.is-animating{animation:none;}
+  .bar-fill{transition:none;}
+}
+</style>
+</head>
+<body>
+<div class="blueprint-bg"></div>
+
+<header class="app-header">
+  <div class="brand-row">
+    <div class="brand">
+      <span class="stamp-mark">JS&trade;</span>
+      <h1>Joey Silver's <span>Super Solid</span> Home Calculator</h1>
+    </div>
+    <div class="header-meta">
+      Mortgage, rent &amp; comp data refreshed <b>June 2026</b><br>
+      Estimates only &mdash; not financial advice
+    </div>
+  </div>
+  <div class="brand-row" style="margin-bottom:10px;">
+    <p class="tagline" style="margin:0;max-width:640px;">Type any address or city. Every calculator below restages itself around local prices, rents and rates &mdash; then tells you, in writing, which move wins.</p>
+  </div>
+  <div class="address-row">
+    <div class="address-input-wrap">
+      <input type="text" id="addr-input" class="address-input" placeholder="Search an address, city, or ZIP&hellip; (try '94110' or 'Tokyo')" autocomplete="off">
+      <div class="address-suggest" id="addr-suggest"></div>
+    </div>
+    <button class="btn-locate" id="btn-locate" type="button">📍 Use my location</button>
+  </div>
+  <div class="locale-chip" id="locale-chip"></div>
+</header>
+
+<nav class="tabbar" id="tabbar">
+  <button class="tab-btn is-active" data-panel="panel-buy"><span class="tab-n">01</span>Buy vs. Rent</button>
+  <button class="tab-btn" data-panel="panel-sell"><span class="tab-n">02</span>Sell vs. Rent Out</button>
+  <button class="tab-btn" data-panel="panel-flip"><span class="tab-n">03</span>Turnover vs. Flip</button>
+  <button class="tab-btn" data-panel="panel-move"><span class="tab-n">04</span>Stay vs. Move</button>
+  <button class="tab-btn" data-panel="panel-world"><span class="tab-n">05</span>Around the World</button>
+</nav>
+
+<main>
+
+  <!-- ============ PANEL 1: BUY VS RENT ============ -->
+  <section class="panel is-active" id="panel-buy">
+    <div class="panel-head">
+      <h2>For homebuyers &mdash; Buy vs. Rent</h2>
+      <p>If you bought at today's price vs. kept renting and invested the difference, who comes out ahead after you've lived there a while? We weigh the mortgage, taxes, upkeep and selling costs against what a renter's down payment could earn elsewhere.</p>
+    </div>
+    <div class="panel-grid">
+      <div class="draft">
+        <h3>The home</h3>
+        <div class="field">
+          <span class="field__label">Home price</span>
+          <span class="field__control"><span class="field__prefix">$</span><input type="number" id="b-price" class="num" value="1350000" step="1000"></span>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Down payment<span class="hint" id="b-downamt"></span></span>
+            <div class="range-wrap"><input type="range" id="b-down" min="0" max="50" value="20"><span class="range-readout num" id="b-down-read">20%</span></div>
+          </div>
+          <div class="field">
+            <span class="field__label">Mortgage rate</span>
+            <span class="field__control"><input type="number" id="b-rate" class="num" value="6.5" step="0.05"><span class="field__suffix">%</span></span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Loan term</span>
+            <select class="field-select" id="b-term"><option value="30">30 years</option><option value="15">15 years</option></select>
+          </div>
+          <div class="field">
+            <span class="field__label">Property tax</span>
+            <span class="field__control"><input type="number" id="b-tax" class="num" value="1.2" step="0.05"><span class="field__suffix">%/yr</span></span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Home insurance</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="b-ins" class="num" value="1800" step="50"><span class="field__suffix">/yr</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">HOA dues</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="b-hoa" class="num" value="0" step="10"><span class="field__suffix">/mo</span></span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Maintenance</span>
+            <span class="field__control"><input type="number" id="b-maint" class="num" value="1.0" step="0.1"><span class="field__suffix">%/yr</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Closing costs to buy</span>
+            <span class="field__control"><input type="number" id="b-closebuy" class="num" value="2.5" step="0.1"><span class="field__suffix">%</span></span>
+          </div>
+        </div>
+        <div class="divider-mini"></div>
+        <h3>The renting alternative</h3>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Comparable rent</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="b-rent" class="num" value="4000" step="25"><span class="field__suffix">/mo</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Renters insurance</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="b-rentersins" class="num" value="25" step="5"><span class="field__suffix">/mo</span></span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Rent grows</span>
+            <span class="field__control"><input type="number" id="b-rentgrowth" class="num" value="3" step="0.1"><span class="field__suffix">%/yr</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Home value grows</span>
+            <span class="field__control"><input type="number" id="b-appr" class="num" value="3.5" step="0.1"><span class="field__suffix">%/yr</span></span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">If invested instead<span class="hint">e.g. index fund</span></span>
+            <span class="field__control"><input type="number" id="b-altreturn" class="num" value="7" step="0.1"><span class="field__suffix">%/yr</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Selling costs later</span>
+            <span class="field__control"><input type="number" id="b-sellcost" class="num" value="7" step="0.1"><span class="field__suffix">%</span></span>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field__label">Years you'd stay before moving / selling</span>
+          <div class="range-wrap"><input type="range" id="b-years" min="1" max="30" value="7"><span class="range-readout num" id="b-years-read">7 yrs</span></div>
+        </div>
+      </div>
+
+      <div class="ledger" id="b-ledger">
+        <div class="ledger-top">
+          <div>
+            <div class="stamp stamp--gain" id="b-stamp">BUY WINS</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="verdict-amount is-gain" id="b-verdict-amt">$0</div>
+            <div class="verdict-sub" id="b-verdict-sub">ahead in net worth after the holding period, vs. renting and investing the difference.</div>
+          </div>
+        </div>
+        <div class="bars">
+          <div class="bar-row">
+            <div class="bar-label"><span>Owning, all-in / month</span><span class="num" id="b-bar-own-label">$0</span></div>
+            <div class="bar-track"><div class="bar-fill fill-a" id="b-bar-own" style="width:0%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label"><span>Renting, all-in / month</span><span class="num" id="b-bar-rent-label">$0</span></div>
+            <div class="bar-track"><div class="bar-fill fill-b" id="b-bar-rent" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="ledger-rows" id="b-rows"></div>
+        <div class="comps-strip" id="b-comps"></div>
+        <div class="comp-suggest" id="b-compsuggest"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PANEL 2: SELL VS RENT OUT ============ -->
+  <section class="panel" id="panel-sell">
+    <div class="panel-head">
+      <h2>For homeowners &mdash; Sell vs. Rent It Out</h2>
+      <p>Moving on from this place? Selling locks in your equity today and puts it to work elsewhere. Renting it out keeps you exposed to the local market and hands you a second job as a landlord &mdash; but it can pay more, on paper, over time.</p>
+    </div>
+    <div class="panel-grid">
+      <div class="draft">
+        <h3>This property today</h3>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Current value</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="s-price" class="num" value="1350000" step="1000"></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Mortgage payoff balance</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="s-balance" class="num" value="700000" step="1000"></span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Rate on that loan</span>
+            <span class="field__control"><input type="number" id="s-rate" class="num" value="5.0" step="0.05"><span class="field__suffix">%</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Years remaining on it</span>
+            <span class="field__control"><input type="number" id="s-loanyears" class="num" value="25" step="1"></span>
+          </div>
+        </div>
+        <div class="checkfield"><input type="checkbox" id="s-primary" checked><span>This has been my primary residence (may qualify for the $250k/$500k capital-gains exclusion &mdash; we don't model the tax, just flag it; ask a tax pro)</span></div>
+        <div class="divider-mini"></div>
+        <h3>If you rented it out instead</h3>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Achievable rent</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="s-rent" class="num" value="5200" step="25"><span class="field__suffix">/mo</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Vacancy</span>
+            <span class="field__control"><input type="number" id="s-vacancy" class="num" value="5" step="0.5"><span class="field__suffix">%</span></span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Property management</span>
+            <span class="field__control"><input type="number" id="s-mgmt" class="num" value="8" step="0.5"><span class="field__suffix">%</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Landlord insurance</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="s-linsr" class="num" value="2400" step="50"><span class="field__suffix">/yr</span></span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Property tax</span>
+            <span class="field__control"><input type="number" id="s-tax" class="num" value="1.2" step="0.05"><span class="field__suffix">%/yr</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Maintenance reserve</span>
+            <span class="field__control"><input type="number" id="s-maint" class="num" value="1.2" step="0.1"><span class="field__suffix">%/yr</span></span>
+          </div>
+        </div>
+        <div class="divider-mini"></div>
+        <h3>Either way</h3>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Home value grows</span>
+            <span class="field__control"><input type="number" id="s-appr" class="num" value="3.5" step="0.1"><span class="field__suffix">%/yr</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Selling costs</span>
+            <span class="field__control"><input type="number" id="s-sellcost" class="num" value="7" step="0.1"><span class="field__suffix">%</span></span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">If proceeds invested</span>
+            <span class="field__control"><input type="number" id="s-altreturn" class="num" value="7" step="0.1"><span class="field__suffix">%/yr</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Years to compare over</span>
+            <div class="range-wrap"><input type="range" id="s-years" min="1" max="20" value="7"><span class="range-readout num" id="s-years-read">7 yrs</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ledger" id="s-ledger">
+        <div class="ledger-top">
+          <div><div class="stamp stamp--amber" id="s-stamp">RENT IT OUT</div></div>
+          <div style="text-align:right;">
+            <div class="verdict-amount is-amber" id="s-verdict-amt">$0</div>
+            <div class="verdict-sub" id="s-verdict-sub">ahead in ending net worth, comparing both paths over the same years.</div>
+          </div>
+        </div>
+        <div class="bars">
+          <div class="bar-row">
+            <div class="bar-label"><span>Net monthly cash flow as landlord</span><span class="num" id="s-cashflow-label">$0</span></div>
+            <div class="bar-track"><div class="bar-fill fill-a" id="s-cashflow-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="ledger-rows" id="s-rows"></div>
+        <div class="comps-strip" id="s-comps"></div>
+        <div class="comp-suggest" id="s-compsuggest"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PANEL 3: TURNOVER VS FLIP ============ -->
+  <section class="panel" id="panel-flip">
+    <div class="panel-head">
+      <h2>Selling &mdash; Turnover vs. Flip Repairs</h2>
+      <p>Before you list, how much do you actually fix? A quick <b>turnover</b> (paint, clean, patch) gets you to market fast with little risk. A full <b>flip</b>-style renovation costs more and takes longer, betting that a higher after-repair price covers it &mdash; and then some.</p>
+    </div>
+    <div class="panel-grid">
+      <div class="draft">
+        <h3>The property, as-is</h3>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">As-is value today</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="f-price" class="num" value="1255000" step="1000"></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Mortgage payoff</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="f-balance" class="num" value="700000" step="1000"></span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Holding cost while fixing</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="f-holding" class="num" value="6800" step="100"><span class="field__suffix">/mo</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Selling costs (either plan)</span>
+            <span class="field__control"><input type="number" id="f-sellcost" class="num" value="7" step="0.1"><span class="field__suffix">%</span></span>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field__label">Budget contingency<span class="hint">renovations run over &mdash; this pads both budgets</span></span>
+          <div class="range-wrap"><input type="range" id="f-contingency" min="0" max="40" value="15"><span class="range-readout num" id="f-contingency-read">15%</span></div>
+        </div>
+        <div class="divider-mini"></div>
+        <h3>Plan A &mdash; Turnover</h3>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Light refresh cost</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="f-turncost" class="num" value="14000" step="500"></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Value bump</span>
+            <span class="field__control"><input type="number" id="f-turnbump" class="num" value="4" step="0.5"><span class="field__suffix">%</span></span>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field__label">Time to complete</span>
+          <span class="field__control"><input type="number" id="f-turnmonths" class="num" value="1" step="0.5"><span class="field__suffix">months</span></span>
+        </div>
+        <div class="divider-mini"></div>
+        <h3>Plan B &mdash; Full Flip</h3>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Full renovation cost</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="f-flipcost" class="num" value="110000" step="1000"></span>
+          </div>
+          <div class="field">
+            <span class="field__label">After-repair value bump</span>
+            <span class="field__control"><input type="number" id="f-flipbump" class="num" value="18" step="0.5"><span class="field__suffix">%</span></span>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field__label">Time to complete</span>
+          <span class="field__control"><input type="number" id="f-flipmonths" class="num" value="4" step="0.5"><span class="field__suffix">months</span></span>
+        </div>
+      </div>
+
+      <div class="ledger" id="f-ledger">
+        <div class="ledger-top">
+          <div><div class="stamp stamp--gain" id="f-stamp">FLIP WINS</div></div>
+          <div style="text-align:right;">
+            <div class="verdict-amount is-gain" id="f-verdict-amt">$0</div>
+            <div class="verdict-sub" id="f-verdict-sub">more net proceeds than the other plan, after reno, holding and selling costs.</div>
+          </div>
+        </div>
+        <div class="ledger-rows" id="f-rows"></div>
+        <div class="comps-strip" id="f-comps"></div>
+        <div class="comp-suggest" id="f-compsuggest-turn"></div>
+        <div class="comp-suggest" id="f-compsuggest-flip"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PANEL 4: STAY VS MOVE ============ -->
+  <section class="panel" id="panel-move">
+    <div class="panel-head">
+      <h2>For renters &mdash; Stay vs. Move</h2>
+      <p>Lease coming up? Renewing usually comes with a bump. Moving usually comes with upfront costs and a gamble on a new rent. Here's what each one actually costs over the next few years, in dollars.</p>
+    </div>
+    <div class="panel-grid">
+      <div class="draft">
+        <h3>If you stay &amp; renew</h3>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Current rent</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="m-currentrent" class="num" value="4000" step="25"><span class="field__suffix">/mo</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Renewal rent</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="m-renewrent" class="num" value="4200" step="25"><span class="field__suffix">/mo</span></span>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field__label">Future renewals grow</span>
+          <span class="field__control"><input type="number" id="m-staygrowth" class="num" value="4" step="0.1"><span class="field__suffix">%/yr</span></span>
+        </div>
+        <div class="divider-mini"></div>
+        <h3>If you move</h3>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">New place's rent</span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="m-newrent" class="num" value="3800" step="25"><span class="field__suffix">/mo</span></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Future rent there grows</span>
+            <span class="field__control"><input type="number" id="m-movegrowth" class="num" value="3" step="0.1"><span class="field__suffix">%/yr</span></span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field__label">Moving costs<span class="hint">truck, fees, deposit gap</span></span>
+            <span class="field__control"><span class="field__prefix">$</span><input type="number" id="m-movecost" class="num" value="1800" step="50"></span>
+          </div>
+          <div class="field">
+            <span class="field__label">Overlap / double-rent</span>
+            <span class="field__control"><input type="number" id="m-overlap" class="num" value="0.5" step="0.25"><span class="field__suffix">months</span></span>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field__label">Years to compare over</span>
+          <div class="range-wrap"><input type="range" id="m-years" min="1" max="10" value="3"><span class="range-readout num" id="m-years-read">3 yrs</span></div>
+        </div>
+      </div>
+
+      <div class="ledger" id="m-ledger">
+        <div class="ledger-top">
+          <div><div class="stamp stamp--gain" id="m-stamp">STAY WINS</div></div>
+          <div style="text-align:right;">
+            <div class="verdict-amount is-gain" id="m-verdict-amt">$0</div>
+            <div class="verdict-sub" id="m-verdict-sub">cheaper over the years you're comparing.</div>
+          </div>
+        </div>
+        <div class="bars">
+          <div class="bar-row">
+            <div class="bar-label"><span>Staying, all-in / month (avg)</span><span class="num" id="m-bar-stay-label">$0</span></div>
+            <div class="bar-track"><div class="bar-fill fill-a" id="m-bar-stay" style="width:0%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label"><span>Moving, all-in / month (avg)</span><span class="num" id="m-bar-move-label">$0</span></div>
+            <div class="bar-track"><div class="bar-fill fill-b" id="m-bar-move" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="ledger-rows" id="m-rows"></div>
+        <div class="comps-strip" id="m-comps"></div>
+        <div class="comp-suggest" id="m-compsuggest"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PANEL 5: AROUND THE WORLD ============ -->
+  <section class="panel" id="panel-world">
+    <div class="panel-head">
+      <h2>Just for fun &mdash; What Would I Pay Around the World?</h2>
+      <p>Same down payment, same loan term logic, totally different cities. Here's roughly what owning vs. renting a typical place costs across the Bay Area, the rest of the US, and a spread of cities worldwide &mdash; using each market's own typical price and typical mortgage rate.</p>
+    </div>
+    <div class="world-toolbar">
+      <div class="field">
+        <span class="field__label">Down payment for this comparison</span>
+        <div class="range-wrap" style="width:180px;"><input type="range" id="w-down" min="0" max="50" value="20"><span class="range-readout num" id="w-down-read">20%</span></div>
+      </div>
+      <div class="field">
+        <span class="field__label">Sort by</span>
+        <select class="field-select" id="w-sortsel" style="width:200px;">
+          <option value="monthly">Est. monthly to own</option>
+          <option value="price">Home price</option>
+          <option value="rent">Typical rent</option>
+          <option value="ratio">Price-to-rent ratio</option>
+          <option value="name">City name</option>
+        </select>
+      </div>
+    </div>
+    <div class="fun-facts" id="w-funfacts">
+      <div class="ftitle">Quick math, pinned to your city</div>
+      <ul id="w-funfacts-list"></ul>
+    </div>
+    <div class="world-table-wrap">
+      <table class="world-table" id="w-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th data-sort="name" tabindex="0" role="button" aria-label="Sort by city name">City</th>
+            <th data-sort="price" tabindex="0" role="button" aria-label="Sort by typical home price">Typical home price</th>
+            <th data-sort="rate" tabindex="0" role="button" aria-label="Sort by average mortgage rate">Avg. mortgage rate</th>
+            <th data-sort="monthly" tabindex="0" role="button" aria-label="Sort by estimated monthly cost to own">Est. monthly to own</th>
+            <th data-sort="rent" tabindex="0" role="button" aria-label="Sort by typical rent">Typical 1BR rent</th>
+            <th data-sort="ratio" tabindex="0" role="button" aria-label="Sort by price to rent ratio">Price&divide;rent</th>
+          </tr>
+        </thead>
+        <tbody id="w-tbody"></tbody>
+      </table>
+    </div>
+    <div class="world-bars">
+      <h3>Est. monthly cost to own, lowest &rarr; highest</h3>
+      <div class="bars" id="w-bars"></div>
+    </div>
+  </section>
+
+  <div class="foot-disclaimer">
+    <b>How the numbers work:</b> US figures are built from public indices &mdash; Zillow Home Value Index and Zumper rent data for specific cities, Redfin/NAR for the national median, Freddie Mac/Bankrate for the mortgage rate &mdash; collected in June 2026. International figures use Numbeo's price-per-square-metre and rent data on a flat 75&nbsp;m&sup2; (&asymp;810&nbsp;sq&nbsp;ft) city-centre apartment as a common stand-in, so they'll over- or under-state any specific house. National mortgage-rate averages are from Global Property Guide and vary a lot by lender, credit profile, and whether you're a resident or buying from abroad. Property tax, insurance, and local fees outside the US are simplified or omitted for the "Around the World" tab. None of this is financial, tax, or legal advice &mdash; it's a sandbox for comparing assumptions, so change any number to match your real situation.
+  </div>
+</main>
+
+<script>
+/* ======================================================================
+   JOEY SILVER'S SUPER SOLID HOME CALCULATOR — app logic
+   ====================================================================== */
+
+/* ---------- CITY PRESET DATA ----------
+   US figures: Zillow Home Value Index (typical home value) + Zumper
+   (1BR city-centre rent) + Freddie Mac/Bankrate (mortgage rate), collected
+   June 2026. International figures: Numbeo price-per-sqm x 75sqm city-centre
+   apartment + Numbeo 1BR rent; mortgage rates are national averages from
+   Global Property Guide (Nov 2025) and general published averages, not
+   resident/lender-specific quotes. All figures are illustrative. */
+const CITY_PRESETS = [
+  { id:'sf', name:'San Francisco', region:'Bay Area', country:'USA', lat:37.7749, lng:-122.4194,
+    price:1350000, rent:4000, rate:6.5, taxRate:1.2, term:30,
+    keywords:['san francisco','sf','94102','94103','94104','94105','94107','94108','94109','94110','94112','94114','94115','94116','94117','94118','94121','94122','94123','94124','94127','94131','94132','94133','94134','94158'] },
+  { id:'oakland', name:'Oakland', region:'Bay Area', country:'USA', lat:37.8044, lng:-122.2712,
+    price:730000, rent:2050, rate:6.5, taxRate:1.2, term:30,
+    keywords:['oakland','94601','94602','94603','94605','94606','94607','94608','94609','94610','94611','94612','94618','94619','94621'] },
+  { id:'sanjose', name:'San Jose', region:'Bay Area', country:'USA', lat:37.3382, lng:-121.8863,
+    price:1440000, rent:2600, rate:6.5, taxRate:1.2, term:30,
+    keywords:['san jose','95110','95111','95112','95113','95116','95117','95118','95119','95120','95121','95122','95123','95124','95125','95126','95127','95128','95129','95130','95131','95132','95133','95134','95135','95136','95138','95139','95148'] },
+  { id:'us', name:'National Average', region:'USA', country:'USA', lat:39.8283, lng:-98.5795,
+    price:398000, rent:1519, rate:6.5, taxRate:1.1, term:30,
+    keywords:['usa','united states','national','average','america'] },
+  { id:'nyc', name:'New York City', region:'New York', country:'USA', lat:40.7128, lng:-74.0060,
+    price:818000, rent:4680, rate:6.5, taxRate:1.0, term:30,
+    keywords:['new york','nyc','ny','manhattan','brooklyn','queens'] },
+  { id:'boston', name:'Boston', region:'Massachusetts', country:'USA', lat:42.3601, lng:-71.0589,
+    price:713000, rent:3000, rate:6.5, taxRate:1.2, term:30,
+    keywords:['boston','massachusetts'] },
+  { id:'miami', name:'Miami', region:'Florida', country:'USA', lat:25.7617, lng:-80.1918,
+    price:595000, rent:2590, rate:6.5, taxRate:1.0, term:30,
+    keywords:['miami','florida'] },
+  { id:'chicago', name:'Chicago', region:'Illinois', country:'USA', lat:41.8781, lng:-87.6298,
+    price:291000, rent:2260, rate:6.5, taxRate:2.1, term:30,
+    keywords:['chicago','illinois'] },
+  { id:'seattle', name:'Seattle', region:'Washington', country:'USA', lat:47.6062, lng:-122.3321,
+    price:760000, rent:1950, rate:6.5, taxRate:0.95, term:30,
+    keywords:['seattle','washington'] },
+  { id:'denver', name:'Denver', region:'Colorado', country:'USA', lat:39.7392, lng:-104.9903,
+    price:568728, rent:1580, rate:6.5, taxRate:0.55, term:30,
+    keywords:['denver','colorado'] },
+  { id:'austin', name:'Austin', region:'Texas', country:'USA', lat:30.2672, lng:-97.7431,
+    price:557292, rent:1420, rate:6.5, taxRate:1.8, term:30,
+    keywords:['austin','texas'] },
+  { id:'atlanta', name:'Atlanta', region:'Georgia', country:'USA', lat:33.7490, lng:-84.3880,
+    price:379911, rent:1660, rate:6.5, taxRate:0.9, term:30,
+    keywords:['atlanta','georgia'] },
+  { id:'london', name:'London', region:'England', country:'UK', lat:51.5072, lng:-0.1276,
+    price:1459000, rent:2923, rate:4.5, taxRate:0.3, term:25,
+    keywords:['london','england','united kingdom','uk'] },
+  { id:'paris', name:'Paris', region:'Île-de-France', country:'France', lat:48.8566, lng:2.3522,
+    price:1103000, rent:1533, rate:3.3, taxRate:0.5, term:20,
+    keywords:['paris','france'] },
+  { id:'tokyo', name:'Tokyo', region:'Kanto', country:'Japan', lat:35.6762, lng:139.6503,
+    price:1173000, rent:1165, rate:1.7, taxRate:0.4, term:35,
+    keywords:['tokyo','japan'] },
+  { id:'singapore', name:'Singapore', region:'Singapore', country:'Singapore', lat:1.3521, lng:103.8198,
+    price:1776000, rent:2659, rate:3.2, taxRate:0.2, term:25,
+    keywords:['singapore'] },
+  { id:'sydney', name:'Sydney', region:'New South Wales', country:'Australia', lat:-33.8688, lng:151.2093,
+    price:937000, rent:2455, rate:5.5, taxRate:0.4, term:30,
+    keywords:['sydney','australia'] },
+  { id:'toronto', name:'Toronto', region:'Ontario', country:'Canada', lat:43.6532, lng:-79.3832,
+    price:641000, rent:1644, rate:4.2, taxRate:0.6, term:25,
+    keywords:['toronto','canada','ontario'] },
+  { id:'dubai', name:'Dubai', region:'Dubai', country:'UAE', lat:25.2048, lng:55.2708,
+    price:543000, rent:2269, rate:4.3, taxRate:0.0, term:25,
+    keywords:['dubai','uae','united arab emirates'] },
+  { id:'hongkong', name:'Hong Kong', region:'Hong Kong', country:'Hong Kong', lat:22.3193, lng:114.1694,
+    price:1897000, rent:2174, rate:3.6, taxRate:0.0, term:30,
+    keywords:['hong kong','hk'] },
+  { id:'berlin', name:'Berlin', region:'Berlin', country:'Germany', lat:52.5200, lng:13.4050,
+    price:632000, rent:1490, rate:3.7, taxRate:0.4, term:20,
+    keywords:['berlin','germany'] },
+  { id:'mexicocity', name:'Mexico City', region:'CDMX', country:'Mexico', lat:19.4326, lng:-99.1332,
+    price:285000, rent:1146, rate:10.5, taxRate:0.2, term:20,
+    keywords:['mexico city','cdmx','mexico'] },
+  { id:'zurich', name:'Zurich', region:'Zürich', country:'Switzerland', lat:47.3769, lng:8.5417,
+    price:1894000, rent:2988, rate:1.5, taxRate:0.3, term:25,
+    keywords:['zurich','switzerland'] },
+  { id:'mumbai', name:'Mumbai', region:'Maharashtra', country:'India', lat:19.0760, lng:72.8777,
+    price:494000, rent:654, rate:8.7, taxRate:0.3, term:20,
+    keywords:['mumbai','india'] }
+];
+
+let currentPreset = CITY_PRESETS[0];
+let pinnedWorldId = 'sf';
+
+/* ---------- FORMAT HELPERS ---------- */
+function money(n, decimals){
+  if (!isFinite(n)) n = 0;
+  const d = decimals === undefined ? 0 : decimals;
+  const sign = n < 0 ? '-' : '';
+  return sign + '$' + Math.abs(n).toLocaleString('en-US', {maximumFractionDigits:d, minimumFractionDigits:d});
+}
+function moneyCompact(n){
+  if (!isFinite(n)) n = 0;
+  const sign = n < 0 ? '-' : '';
+  const a = Math.abs(n);
+  if (a >= 1000000) return sign + '$' + (a/1000000).toFixed(2) + 'M';
+  if (a >= 1000) return sign + '$' + (a/1000).toFixed(0) + 'k';
+  return sign + '$' + a.toFixed(0);
+}
+function pct(n, decimals){
+  const d = decimals === undefined ? 1 : decimals;
+  return (isFinite(n) ? n : 0).toFixed(d) + '%';
+}
+function clamp(n, lo, hi){ return Math.max(lo, Math.min(hi, n)); }
+function val(id){ const el = document.getElementById(id); if(!el) return 0; const n = parseFloat(el.value); return isFinite(n) ? n : 0; }
+function checked(id){ const el = document.getElementById(id); return !!(el && el.checked); }
+function setText(id, text){ const el = document.getElementById(id); if (el) el.textContent = text; }
+function setWidth(id, w){ const el = document.getElementById(id); if (el) el.style.width = clamp(w,0,100) + '%'; }
+
+/* ---------- FINANCE HELPERS ---------- */
+function monthlyPayment(principal, annualRatePct, years){
+  const i = (annualRatePct/100)/12;
+  const n = Math.max(1, Math.round(years*12));
+  if (i === 0) return principal/n;
+  return principal * i / (1 - Math.pow(1+i, -n));
+}
+function loanBalanceAfter(principal, annualRatePct, years, monthsElapsed){
+  const i = (annualRatePct/100)/12;
+  const n = Math.max(1, Math.round(years*12));
+  const m = clamp(Math.round(monthsElapsed), 0, n);
+  const pmt = monthlyPayment(principal, annualRatePct, years);
+  if (i === 0) return Math.max(0, principal - pmt*m);
+  if (m <= 0) return principal;
+  if (m >= n) return 0;
+  const bal = principal*Math.pow(1+i,m) - pmt*((Math.pow(1+i,m)-1)/i);
+  return Math.max(0, bal);
+}
+function interestPaidOver(principal, annualRatePct, years, monthsElapsed){
+  const pmt = monthlyPayment(principal, annualRatePct, years);
+  const n = Math.max(1, Math.round(years*12));
+  const m = clamp(Math.round(monthsElapsed), 0, n);
+  const bal = loanBalanceAfter(principal, annualRatePct, years, m);
+  const principalPaid = principal - bal;
+  return Math.max(0, pmt*m - principalPaid);
+}
+function fv(pv, annualRatePct, years){ return pv * Math.pow(1 + annualRatePct/100, years); }
+function fvAnnuityMonthly(monthlyAmt, annualRatePct, years){
+  const i = (annualRatePct/100)/12;
+  const n = Math.max(0, Math.round(years*12));
+  if (n === 0) return 0;
+  if (i === 0) return monthlyAmt*n;
+  return monthlyAmt * ((Math.pow(1+i,n)-1)/i);
+}
+function growSeriesAnnualTotal(monthlyBase, annualGrowthPct, years){
+  // total paid over `years`, where the monthly rate steps up once per year by annualGrowthPct
+  let total = 0, m = monthlyBase;
+  for (let y = 0; y < Math.ceil(years); y++){
+    const monthsThisYear = Math.min(12, Math.round((years - y) * 12));
+    total += m * monthsThisYear;
+    m = m * (1 + annualGrowthPct/100);
+  }
+  return total;
+}
+
+/* ---------- HAVERSINE for "use my location" ---------- */
+function distanceKm(lat1, lng1, lat2, lng2){
+  const R = 6371;
+  const dLat = (lat2-lat1) * Math.PI/180;
+  const dLng = (lng2-lng1) * Math.PI/180;
+  const a = Math.pow(Math.sin(dLat/2),2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.pow(Math.sin(dLng/2),2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+function nearestPreset(lat, lng){
+  let best = CITY_PRESETS[0], bestD = Infinity;
+  for (const p of CITY_PRESETS){
+    const d = distanceKm(lat, lng, p.lat, p.lng);
+    if (d < bestD){ bestD = d; best = p; }
+  }
+  return best;
+}
+
+/* ---------- ADDRESS SEARCH ---------- */
+function matchPresets(query){
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return CITY_PRESETS.filter(p => {
+    if (p.name.toLowerCase().includes(q)) return true;
+    if (p.region.toLowerCase().includes(q)) return true;
+    return p.keywords.some(k => k.includes(q) || q.includes(k));
+  }).slice(0, 8);
+}
+function renderSuggestions(list){
+  const box = document.getElementById('addr-suggest');
+  if (!list.length){ box.classList.remove('is-open'); box.innerHTML=''; return; }
+  box.innerHTML = list.map(p =>
+    '<button type="button" data-id="'+p.id+'">'+p.name+', '+p.region+
+    '<span class="ssub">'+p.country+' &middot; typical home '+moneyCompact(p.price)+' &middot; typical rent '+moneyCompact(p.rent)+'/mo</span></button>'
+  ).join('');
+  box.classList.add('is-open');
+  box.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const preset = CITY_PRESETS.find(p => p.id === btn.dataset.id);
+      document.getElementById('addr-input').value = preset.name + ', ' + preset.region;
+      box.classList.remove('is-open');
+      applyPreset(preset);
+    });
+  });
+}
+
+function applyPreset(preset){
+  currentPreset = preset;
+  pinnedWorldId = preset.id;
+
+  // Tab 1 — Buy vs Rent
+  document.getElementById('b-price').value = preset.price;
+  document.getElementById('b-rate').value = preset.rate;
+  document.getElementById('b-tax').value = preset.taxRate;
+  document.getElementById('b-rent').value = preset.rent;
+  document.getElementById('b-ins').value = Math.round(preset.price * 0.0035 / 25) * 25;
+
+  // Tab 2 — Sell vs Rent Out
+  document.getElementById('s-price').value = preset.price;
+  document.getElementById('s-balance').value = Math.round(preset.price * 0.55 / 1000) * 1000;
+  document.getElementById('s-rent').value = Math.round(preset.rent * 1.3 / 25) * 25;
+  document.getElementById('s-tax').value = preset.taxRate;
+  document.getElementById('s-linsr').value = Math.round(preset.price * 0.0018 / 50) * 50;
+
+  // Tab 3 — Turnover vs Flip
+  document.getElementById('f-price').value = Math.round(preset.price * 0.93 / 1000) * 1000;
+  document.getElementById('f-balance').value = Math.round(preset.price * 0.55 / 1000) * 1000;
+  document.getElementById('f-holding').value = Math.round((monthlyPayment(preset.price*0.55, 5, 25) + preset.price*(preset.taxRate/100)/12 + 250) / 100) * 100;
+  document.getElementById('f-turncost').value = Math.round(preset.price * 0.01 / 500) * 500;
+  document.getElementById('f-flipcost').value = Math.round(preset.price * 0.08 / 1000) * 1000;
+
+  // Tab 4 — Stay vs Move
+  document.getElementById('m-currentrent').value = preset.rent;
+  document.getElementById('m-renewrent').value = Math.round(preset.rent * 1.05 / 5) * 5;
+  document.getElementById('m-newrent').value = Math.round(preset.rent * 0.95 / 5) * 5;
+
+  updateLocaleChip(preset);
+  recalcAll();
+  renderWorldTable();
+}
+
+function updateLocaleChip(preset){
+  const el = document.getElementById('locale-chip');
+  el.innerHTML = 'Showing benchmarks for <b>' + preset.name + ', ' + preset.region + '</b> &middot; ' +
+    'typical home <span class="num">' + moneyCompact(preset.price) + '</span> &middot; ' +
+    'typical rent <span class="num">' + moneyCompact(preset.rent) + '/mo</span> &middot; ' +
+    'avg. mortgage rate <span class="num">' + pct(preset.rate) + '</span>';
+}
+
+/* ---------- TAB SWITCHING ---------- */
+function initTabs(){
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('is-active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      document.getElementById(btn.dataset.panel).classList.add('is-active');
+    });
+  });
+}
+
+/* ---------- STAMP ANIMATION ---------- */
+function setStamp(id, text, cls){
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('stamp--gain','stamp--amber');
+  el.classList.add(cls);
+  el.textContent = text;
+  el.classList.remove('is-animating');
+  void el.offsetWidth;
+  el.classList.add('is-animating');
+}
+
+/* ---------- SUGGESTED COMPS (clickable comparable scenarios) ---------- */
+function renderCompSuggest(containerId, hint, rows, note, headers){
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const headRow = headers ? '<tr class="cs-headrow">' + '<td></td>' + headers.map(h=>'<td class="cs-val cs-head">'+h+'</td>').join('') + '<td></td></tr>' : '';
+  const body = rows.map(r => {
+    const btn = r.isCurrent
+      ? '<button class="comp-use-btn is-current" disabled>Current</button>'
+      : '<button class="comp-use-btn" data-apply=\'' + JSON.stringify(r.apply) + '\'>Use</button>';
+    return '<tr>' +
+      '<td class="cs-label">'+r.label+'</td>' +
+      r.vals.map(v => '<td class="cs-val">'+v+'</td>').join('') +
+      '<td class="cs-btn">'+btn+'</td>' +
+    '</tr>';
+  }).join('');
+  el.innerHTML =
+    '<div class="cs-title"><span>Suggested comps</span><span class="cs-hint">'+hint+'</span></div>' +
+    '<table><tbody>'+headRow+body+'</tbody></table>' +
+    (note ? '<div class="cs-note">'+note+'</div>' : '');
+}
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.comp-use-btn[data-apply]');
+  if (!btn) return;
+  let data;
+  try { data = JSON.parse(btn.dataset.apply); } catch (err) { return; }
+  Object.keys(data).forEach(id => {
+    const field = document.getElementById(id);
+    if (field) field.value = data[id];
+  });
+  recalcAll();
+});
+
+/* ======================================================================
+   TAB 1 — BUY VS RENT
+   ====================================================================== */
+function calcBuyVsRent(){
+  const price = val('b-price');
+  const downPct = val('b-down');
+  const rate = val('b-rate');
+  const term = val('b-term');
+  const taxRate = val('b-tax');
+  const insAnnual = val('b-ins');
+  const hoaMo = val('b-hoa');
+  const maintRate = val('b-maint');
+  const closeBuyPct = val('b-closebuy');
+  const rent = val('b-rent');
+  const rentersIns = val('b-rentersins');
+  const rentGrowth = val('b-rentgrowth');
+  const appr = val('b-appr');
+  const altReturn = val('b-altreturn');
+  const sellCostPct = val('b-sellcost');
+  const years = val('b-years');
+
+  const downAmt = price * downPct/100;
+  const loan = price - downAmt;
+  const pmt = monthlyPayment(loan, rate, term);
+  const closingCostsAmt = price * closeBuyPct/100;
+
+  const monthlyTax = price * taxRate/100/12;
+  const monthlyIns = insAnnual/12;
+  const monthlyMaint = price * maintRate/100/12;
+  const ownMonthlyAllIn = pmt + monthlyTax + monthlyIns + hoaMo + monthlyMaint;
+  const rentMonthlyAllIn = rent + rentersIns;
+
+  setText('b-bar-own-label', money(ownMonthlyAllIn) + '/mo');
+  setText('b-bar-rent-label', money(rentMonthlyAllIn) + '/mo');
+  const maxBar = Math.max(ownMonthlyAllIn, rentMonthlyAllIn, 1);
+  setWidth('b-bar-own', ownMonthlyAllIn/maxBar*100);
+  setWidth('b-bar-rent', rentMonthlyAllIn/maxBar*100);
+
+  // BUY path ending position at year `years`
+  const homeValueY = fv(price, appr, years);
+  const loanBalanceY = loanBalanceAfter(loan, rate, term, years*12);
+  const sellingCostsY = homeValueY * sellCostPct/100;
+  const buyEquityY = homeValueY - loanBalanceY - sellingCostsY;
+  const totalNonPrincipalCarry = growSeriesAnnualTotal(monthlyTax+monthlyIns+hoaMo+monthlyMaint, appr, years); // taxes/ins/maint roughly track home value growth
+  const totalInterestPaid = interestPaidOver(loan, rate, term, years*12);
+
+  // RENT path: invest down payment + closing costs upfront, plus invest the monthly difference if owning costs more
+  const monthlyDelta = ownMonthlyAllIn - rentMonthlyAllIn; // positive => owning costs more per month, renter invests the gap
+  const upfrontInvested = fv(downAmt + closingCostsAmt, altReturn, years);
+  let renterInvestableMonthly = 0;
+  if (monthlyDelta > 0) renterInvestableMonthly = fvAnnuityMonthly(monthlyDelta, altReturn, years);
+  const renterEndingValue = upfrontInvested + renterInvestableMonthly;
+
+  // If renting is actually more expensive monthly, the buyer should be the one investing that monthly gap instead.
+  let buyerExtraInvested = 0;
+  if (monthlyDelta < 0) buyerExtraInvested = fvAnnuityMonthly(-monthlyDelta, altReturn, years);
+  const buyEquityYWithInvest = buyEquityY + buyerExtraInvested;
+
+  const diff = buyEquityYWithInvest - renterEndingValue;
+  const buyWins = diff >= 0;
+
+  setStamp('b-stamp', buyWins ? 'BUY WINS' : 'RENT WINS', buyWins ? 'stamp--gain' : 'stamp--amber');
+  const amtEl = document.getElementById('b-verdict-amt');
+  amtEl.textContent = money(Math.abs(diff));
+  amtEl.classList.remove('is-gain','is-amber');
+  amtEl.classList.add(buyWins ? 'is-gain' : 'is-amber');
+  setText('b-verdict-sub', (buyWins ? 'Buying' : 'Renting & investing the difference') + ' comes out ahead after ' + years + (years==1?' year':' years') + ', vs. ' + (buyWins ? 'renting and investing the difference' : 'buying') + '.');
+
+  const rows = [
+    ['Down payment + closing costs (cash needed up front)', money(downAmt + closingCostsAmt)],
+    ['Total mortgage interest paid over ' + years + ' yrs', money(totalInterestPaid)],
+    ['Total taxes + insurance + HOA + maintenance over ' + years + ' yrs', money(totalNonPrincipalCarry)],
+    ['Home value after ' + years + ' yrs at ' + pct(appr) + '/yr', money(homeValueY)],
+    ['Remaining loan balance at that point', money(loanBalanceY)],
+    ['Est. selling costs if sold then (' + pct(sellCostPct) + ')', money(sellingCostsY)],
+  ];
+  document.getElementById('b-rows').innerHTML = rows.map(r =>
+    '<div class="lrow"><span class="lbl">'+r[0]+'</span><span class="val">'+r[1]+'</span></div>'
+  ).join('') +
+    '<div class="lrow total"><span class="lbl">Owner\'s net worth from this home</span><span class="val">'+money(buyEquityYWithInvest)+'</span></div>' +
+    '<div class="lrow total"><span class="lbl">Renter\'s nest egg, same years, same cash</span><span class="val">'+money(renterEndingValue)+'</span></div>';
+
+  document.getElementById('b-comps').innerHTML = [
+    ['LOCAL COMP', moneyCompact(currentPreset.price), 'typical home, ' + currentPreset.name],
+    ['LOCAL RENT', moneyCompact(currentPreset.rent)+'/mo', 'typical 1BR, ' + currentPreset.name],
+    ['MORTGAGE RATE', pct(6.5), 'US 30-yr avg, Jun 2026 (Freddie Mac)'],
+  ].map(c => '<div class="comp-card"><span class="ctag">'+c[0]+'</span><span class="cval">'+c[1]+'</span><span class="csrc">'+c[2]+'</span></div>').join('');
+
+  const bp = currentPreset.price, br = currentPreset.rent;
+  renderCompSuggest('b-compsuggest', 'by unit size, ' + currentPreset.name, [
+    { label:'Studio', vals:[money(bp*0.55), money(br*0.68)+'/mo'], apply:{'b-price':Math.round(bp*0.55),'b-rent':Math.round(br*0.68/5)*5} },
+    { label:'1BR (current default)', vals:[money(bp), money(br)+'/mo'], isCurrent: Math.round(price)===Math.round(bp) },
+    { label:'2BR', vals:[money(bp*1.45), money(br*1.42)+'/mo'], apply:{'b-price':Math.round(bp*1.45),'b-rent':Math.round(br*1.42/5)*5} },
+    { label:'3BR / small house', vals:[money(bp*2.1), money(br*1.85)+'/mo'], apply:{'b-price':Math.round(bp*2.1),'b-rent':Math.round(br*1.85/5)*5} },
+  ], 'Modeled from typical unit-size premiums, not live listings — tap a row to load it into the calculator.', ['Price','Rent']);
+}
+
+/* ======================================================================
+   TAB 2 — SELL VS RENT OUT
+   ====================================================================== */
+function calcSellVsRentOut(){
+  const price = val('s-price');
+  const balance = val('s-balance');
+  const rate = val('s-rate');
+  const loanYears = val('s-loanyears');
+  const rent = val('s-rent');
+  const vacancy = val('s-vacancy');
+  const mgmt = val('s-mgmt');
+  const linsr = val('s-linsr');
+  const taxRate = val('s-tax');
+  const maintRate = val('s-maint');
+  const appr = val('s-appr');
+  const sellCostPct = val('s-sellcost');
+  const altReturn = val('s-altreturn');
+  const years = val('s-years');
+
+  const pmt = balance > 0 ? monthlyPayment(balance, rate, loanYears) : 0;
+  const grossRentMonthly = rent;
+  const effectiveRent = grossRentMonthly * (1 - vacancy/100);
+  const mgmtCost = effectiveRent * mgmt/100;
+  const monthlyTax = price * taxRate/100/12;
+  const monthlyIns = linsr/12;
+  const monthlyMaint = price * maintRate/100/12;
+  const netCashFlow = effectiveRent - mgmtCost - monthlyTax - monthlyIns - monthlyMaint - pmt;
+
+  setText('s-cashflow-label', (netCashFlow>=0?'+':'') + money(netCashFlow) + '/mo');
+  const cfScale = Math.max(Math.abs(netCashFlow), grossRentMonthly*0.3, 1);
+  setWidth('s-cashflow-bar', clamp(50 + (netCashFlow/cfScale)*50, 4, 100));
+  document.getElementById('s-cashflow-bar').className = 'bar-fill ' + (netCashFlow>=0 ? 'fill-a' : 'fill-b');
+
+  // SELL NOW path
+  const sellNowProceeds = price*(1 - sellCostPct/100) - balance;
+  const sellNowEnding = fv(Math.max(0,sellNowProceeds), altReturn, years);
+
+  // RENT IT OUT path: home appreciates, loan amortizes, cash flow accumulates (invested too), then assume eventual sale at year `years` for fair comparison
+  const homeValueY = fv(price, appr, years);
+  const loanBalanceY = loanBalanceAfter(balance, rate, loanYears, years*12);
+  const sellingCostsY = homeValueY * sellCostPct/100;
+  const cashFlowFV = netCashFlow !== 0 ? (netCashFlow>0 ? fvAnnuityMonthly(netCashFlow, altReturn, years) : -fvAnnuityMonthly(-netCashFlow, 0, years)) : 0;
+  const rentOutEnding = (homeValueY - loanBalanceY - sellingCostsY) + cashFlowFV;
+
+  const diff = rentOutEnding - sellNowEnding;
+  const rentWins = diff >= 0;
+
+  setStamp('s-stamp', rentWins ? 'RENT IT OUT' : 'SELL NOW', rentWins ? 'stamp--gain' : 'stamp--amber');
+  const amtEl = document.getElementById('s-verdict-amt');
+  amtEl.textContent = money(Math.abs(diff));
+  amtEl.classList.remove('is-gain','is-amber');
+  amtEl.classList.add(rentWins ? 'is-gain' : 'is-amber');
+  setText('s-verdict-sub', (rentWins ? 'Renting it out' : 'Selling now and investing the proceeds') + ' nets more after ' + years + (years==1?' year':' years') + '.');
+
+  const capRate = price > 0 ? ((effectiveRent - mgmtCost - monthlyTax - monthlyIns - monthlyMaint) * 12 / price * 100) : 0;
+  const grossYield = price > 0 ? (grossRentMonthly*12/price*100) : 0;
+  const cashInvested = Math.max(1, price - balance); // rough proxy for cash-on-cash basis if held free & clear; otherwise equity basis
+  const cashOnCash = netCashFlow*12 / cashInvested * 100;
+
+  const rows = [
+    ['Sell now: net proceeds after loan payoff + selling costs', money(sellNowProceeds)],
+    ['Sell now, invested ' + years + ' yrs at ' + pct(altReturn) + '/yr', money(sellNowEnding)],
+    ['Net cap rate (after costs, before financing)', pct(capRate)],
+    ['Gross rental yield (rent &divide; price)', pct(grossYield)],
+    ['Cash-on-cash return on equity', pct(cashOnCash)],
+    ['Rent-out home value after ' + years + ' yrs', money(homeValueY)],
+    ['Rent-out: remaining loan balance then', money(loanBalanceY)],
+  ];
+  document.getElementById('s-rows').innerHTML = rows.map(r =>
+    '<div class="lrow"><span class="lbl">'+r[0]+'</span><span class="val">'+r[1]+'</span></div>'
+  ).join('') +
+    '<div class="lrow total"><span class="lbl">Rent-out ending net worth (incl. cash flow invested)</span><span class="val">'+money(rentOutEnding)+'</span></div>';
+
+  document.getElementById('s-comps').innerHTML = [
+    ['CAP RATE BENCHMARK', '4&ndash;8%', 'typically cited as a healthy range'],
+    ['LOCAL RENT', moneyCompact(currentPreset.rent*1.3)+'/mo', 'est. whole-home rent, ' + currentPreset.name],
+    ['GROSS RENT MULTIPLIER', (grossYield>0 ? (100/grossYield).toFixed(1) : '—') + 'x', 'price &divide; annual rent'],
+  ].map(c => '<div class="comp-card"><span class="ctag">'+c[0]+'</span><span class="cval">'+c[1]+'</span><span class="csrc">'+c[2]+'</span></div>').join('');
+
+  const sr1br = currentPreset.rent;
+  renderCompSuggest('s-compsuggest', 'achievable rent, ' + currentPreset.name, [
+    { label:'Conservative — rented as-is', vals:[money(sr1br*1.15)+'/mo'], apply:{'s-rent':Math.round(sr1br*1.15/25)*25} },
+    { label:'Typical whole-home market rent', vals:[money(sr1br*1.3)+'/mo'], apply:{'s-rent':Math.round(sr1br*1.3/25)*25}, isCurrent: Math.round(rent)===Math.round(sr1br*1.3/25)*25 },
+    { label:'Optimistic — staged / lightly upgraded', vals:[money(sr1br*1.5)+'/mo'], apply:{'s-rent':Math.round(sr1br*1.5/25)*25} },
+  ], 'Scaled off the local 1BR rent comp for a whole home — not a live listing. Tap to load.', ['Monthly rent']);
+}
+
+/* ======================================================================
+   TAB 3 — TURNOVER VS FLIP
+   ====================================================================== */
+function calcTurnoverVsFlip(){
+  const price = val('f-price');
+  const balance = val('f-balance');
+  const holding = val('f-holding');
+  const sellCostPct = val('f-sellcost');
+  const contingencyPct = val('f-contingency');
+
+  const turnCostBase = val('f-turncost');
+  const turnBump = val('f-turnbump');
+  const turnMonths = val('f-turnmonths');
+
+  const flipCostBase = val('f-flipcost');
+  const flipBump = val('f-flipbump');
+  const flipMonths = val('f-flipmonths');
+
+  const turnCost = turnCostBase * (1 + contingencyPct/100);
+  const flipCost = flipCostBase * (1 + contingencyPct/100);
+
+  const turnSalePrice = price * (1 + turnBump/100);
+  const flipSalePrice = price * (1 + flipBump/100);
+
+  const turnHolding = holding * turnMonths;
+  const flipHolding = holding * flipMonths;
+
+  const turnNet = turnSalePrice*(1 - sellCostPct/100) - turnCost - turnHolding - balance;
+  const flipNet = flipSalePrice*(1 - sellCostPct/100) - flipCost - flipHolding - balance;
+
+  const turnSpend = turnCost + turnHolding;
+  const flipSpend = flipCost + flipHolding;
+  const asIsNetIfSoldNow = price*(1 - sellCostPct/100) - balance;
+  const turnROI = turnSpend > 0 ? ((turnNet - asIsNetIfSoldNow) / turnSpend * 100) : 0;
+  const flipROI = flipSpend > 0 ? ((flipNet - asIsNetIfSoldNow) / flipSpend * 100) : 0;
+
+  const flipWins = flipNet >= turnNet;
+  const diff = Math.abs(flipNet - turnNet);
+
+  setStamp('f-stamp', flipWins ? 'FLIP WINS' : 'TURNOVER WINS', flipWins ? 'stamp--gain' : 'stamp--amber');
+  const amtEl = document.getElementById('f-verdict-amt');
+  amtEl.textContent = money(diff);
+  amtEl.classList.remove('is-gain','is-amber');
+  amtEl.classList.add(flipWins ? 'is-gain' : 'is-amber');
+  setText('f-verdict-sub', 'more net proceeds than ' + (flipWins ? 'the turnover' : 'the full flip') + ', after reno, holding and selling costs.');
+
+  const rows = [
+    ['As-is net if sold with no repairs', money(asIsNetIfSoldNow)],
+    ['&mdash;', '&mdash;'],
+    ['Turnover: reno + contingency', money(turnCost)],
+    ['Turnover: holding cost (' + turnMonths + ' mo)', money(turnHolding)],
+    ['Turnover: sale price at +' + pct(turnBump) + '', money(turnSalePrice)],
+    ['Turnover: net proceeds', money(turnNet)],
+    ['Turnover: return on money spent fixing it up', pct(turnROI)],
+    ['&mdash;', '&mdash;'],
+    ['Flip: reno + contingency', money(flipCost)],
+    ['Flip: holding cost (' + flipMonths + ' mo)', money(flipHolding)],
+    ['Flip: after-repair sale price at +' + pct(flipBump) + '', money(flipSalePrice)],
+    ['Flip: net proceeds', money(flipNet)],
+    ['Flip: return on money spent fixing it up', pct(flipROI)],
+  ];
+  document.getElementById('f-rows').innerHTML = rows.map(r =>
+    r[0]==='&mdash;' ? '<div class="lrow" style="border-bottom:none;height:2px;"></div>' :
+    '<div class="lrow"><span class="lbl">'+r[0]+'</span><span class="val">'+r[1]+'</span></div>'
+  ).join('');
+
+  document.getElementById('f-comps').innerHTML = [
+    ['TYPICAL REFRESH', '1&ndash;2% of value', 'paint, clean, light patchwork'],
+    ['TYPICAL FULL RENO', '7&ndash;12% of value', 'kitchen, baths, flooring, systems'],
+    ['BUDGET REALITY', '+' + pct(contingencyPct,0), 'padding applied to both plans above'],
+  ].map(c => '<div class="comp-card"><span class="ctag">'+c[0]+'</span><span class="cval">'+c[1]+'</span><span class="csrc">'+c[2]+'</span></div>').join('');
+
+  renderCompSuggest('f-compsuggest-turn', 'Plan A — recent light-refresh sales, modeled', [
+    { label:'Deep clean + paint only', vals:[money(price*0.006), '+2%', '0.5 mo'],
+      apply:{'f-turncost':Math.round(price*0.006/500)*500,'f-turnbump':2,'f-turnmonths':0.5} },
+    { label:'+ minor patch &amp; curb appeal', vals:[money(price*0.01), '+4%', '1 mo'],
+      apply:{'f-turncost':Math.round(price*0.01/500)*500,'f-turnbump':4,'f-turnmonths':1},
+      isCurrent: Math.abs(turnBump-4)<0.01 },
+    { label:'+ light staging throughout', vals:[money(price*0.014), '+6%', '1.5 mo'],
+      apply:{'f-turncost':Math.round(price*0.014/500)*500,'f-turnbump':6,'f-turnmonths':1.5} },
+  ], 'Tap a row to load it into Plan A.', ['Reno cost','Value bump','Time']);
+
+  renderCompSuggest('f-compsuggest-flip', 'Plan B — recent full-renovation sales, modeled', [
+    { label:'Kitchen + baths only', vals:[money(price*0.05), '+10%', '2.5 mo'],
+      apply:{'f-flipcost':Math.round(price*0.05/1000)*1000,'f-flipbump':10,'f-flipmonths':2.5} },
+    { label:'+ flooring &amp; fixtures throughout', vals:[money(price*0.08), '+18%', '4 mo'],
+      apply:{'f-flipcost':Math.round(price*0.08/1000)*1000,'f-flipbump':18,'f-flipmonths':4},
+      isCurrent: Math.abs(flipBump-18)<0.01 },
+    { label:'Full gut, incl. systems', vals:[money(price*0.13), '+28%', '6 mo'],
+      apply:{'f-flipcost':Math.round(price*0.13/1000)*1000,'f-flipbump':28,'f-flipmonths':6} },
+  ], 'Tap a row to load it into Plan B.', ['Reno cost','Value bump','Time']);
+}
+
+/* ======================================================================
+   TAB 4 — STAY VS MOVE
+   ====================================================================== */
+function calcStayVsMove(){
+  const currentRent = val('m-currentrent');
+  const renewRent = val('m-renewrent');
+  const stayGrowth = val('m-staygrowth');
+  const newRent = val('m-newrent');
+  const moveGrowth = val('m-movegrowth');
+  const moveCost = val('m-movecost');
+  const overlap = val('m-overlap');
+  const years = val('m-years');
+
+  const stayTotal = growSeriesAnnualTotal(renewRent, stayGrowth, years);
+  const moveTotal = growSeriesAnnualTotal(newRent, moveGrowth, years) + moveCost + (overlap * currentRent);
+
+  const stayAvgMonthly = stayTotal / (years*12);
+  const moveAvgMonthly = moveTotal / (years*12);
+  setText('m-bar-stay-label', money(stayAvgMonthly) + '/mo');
+  setText('m-bar-move-label', money(moveAvgMonthly) + '/mo');
+  const maxBar = Math.max(stayAvgMonthly, moveAvgMonthly, 1);
+  setWidth('m-bar-stay', stayAvgMonthly/maxBar*100);
+  setWidth('m-bar-move', moveAvgMonthly/maxBar*100);
+
+  const stayWins = stayTotal <= moveTotal;
+  const diff = Math.abs(stayTotal - moveTotal);
+
+  setStamp('m-stamp', stayWins ? 'STAY WINS' : 'MOVE WINS', stayWins ? 'stamp--gain' : 'stamp--amber');
+  const amtEl = document.getElementById('m-verdict-amt');
+  amtEl.textContent = money(diff);
+  amtEl.classList.remove('is-gain','is-amber');
+  amtEl.classList.add(stayWins ? 'is-gain' : 'is-amber');
+  setText('m-verdict-sub', 'cheaper than ' + (stayWins ? 'moving' : 'staying') + ' over ' + years + (years==1?' year.':' years.'));
+
+  const monthlySavingsIfMove = renewRent - newRent;
+  const breakevenMonths = monthlySavingsIfMove > 0 ? (moveCost + overlap*currentRent) / monthlySavingsIfMove : null;
+
+  const rows = [
+    ['Total cost if you stay & renew, ' + years + ' yrs', money(stayTotal)],
+    ['Total cost if you move, ' + years + ' yrs (incl. moving costs)', money(moveTotal)],
+    ['Upfront cost to move (fees, deposit gap, overlap)', money(moveCost + overlap*currentRent)],
+  ];
+  if (breakevenMonths !== null){
+    rows.push(['Months for the move to pay for itself', breakevenMonths.toFixed(1) + ' mo']);
+  }
+  document.getElementById('m-rows').innerHTML = rows.map(r =>
+    '<div class="lrow"><span class="lbl">'+r[0]+'</span><span class="val">'+r[1]+'</span></div>'
+  ).join('');
+
+  document.getElementById('m-comps').innerHTML = [
+    ['LOCAL RENT COMP', moneyCompact(currentPreset.rent)+'/mo', 'typical 1BR, ' + currentPreset.name],
+    ['TYPICAL RENEWAL BUMP', '3&ndash;6%', 'common annual lease renewal range'],
+    ['NATIONAL 1BR MEDIAN', moneyCompact(1519)+'/mo', 'Zumper national rent index, May 2026'],
+  ].map(c => '<div class="comp-card"><span class="ctag">'+c[0]+'</span><span class="cval">'+c[1]+'</span><span class="csrc">'+c[2]+'</span></div>').join('');
+
+  renderCompSuggest('m-compsuggest', 'nearby alternatives to "new place," modeled', [
+    { label:'Same neighborhood, similar size', vals:[money(currentRent*0.97)+'/mo'], apply:{'m-newrent':Math.round(currentRent*0.97/5)*5} },
+    { label:'Slightly smaller / farther out', vals:[money(currentRent*0.85)+'/mo'], apply:{'m-newrent':Math.round(currentRent*0.85/5)*5},
+      isCurrent: Math.abs(newRent - Math.round(currentRent*0.85/5)*5) < 1 },
+    { label:'Newer building / better location', vals:[money(currentRent*1.18)+'/mo'], apply:{'m-newrent':Math.round(currentRent*1.18/5)*5} },
+  ], 'Scaled off your current rent, not live listings. Tap to load as the "if you move" rent.', ['Rent']);
+}
+
+/* ======================================================================
+   TAB 5 — AROUND THE WORLD
+   ====================================================================== */
+let worldSortKey = 'monthly';
+let worldSortDir = 1;
+
+function worldRowData(){
+  const downPct = val('w-down');
+  return CITY_PRESETS.map(p => {
+    const downAmt = p.price * downPct/100;
+    const loan = p.price - downAmt;
+    const pmt = monthlyPayment(loan, p.rate, p.term);
+    const ownerCostAddon = p.price * 0.004 / 12; // small simplified flat ownership-cost addon (intl figures only)
+    const estMonthly = pmt + ownerCostAddon;
+    const ratio = p.rent > 0 ? p.price / (p.rent*12) : 0;
+    return { p, downAmt, estMonthly, ratio };
+  });
+}
+
+function renderWorldTable(){
+  const rows = worldRowData();
+  const key = worldSortKey, dir = worldSortDir;
+  rows.sort((a,b) => {
+    let av, bv;
+    if (key === 'name'){ av = a.p.name; bv = b.p.name; return dir * av.localeCompare(bv); }
+    if (key === 'price'){ av = a.p.price; bv = b.p.price; }
+    else if (key === 'rate'){ av = a.p.rate; bv = b.p.rate; }
+    else if (key === 'rent'){ av = a.p.rent; bv = b.p.rent; }
+    else if (key === 'ratio'){ av = a.ratio; bv = b.ratio; }
+    else { av = a.estMonthly; bv = b.estMonthly; }
+    return dir * (av - bv);
+  });
+
+  document.getElementById('w-tbody').innerHTML = rows.map(r => {
+    const isPinned = r.p.id === pinnedWorldId;
+    return '<tr class="'+(isPinned?'is-pinned':'')+'">' +
+      '<td><button class="pin-btn '+(isPinned?'is-active':'')+'" data-id="'+r.p.id+'">'+(isPinned?'Pinned':'Pin')+'</button></td>' +
+      '<td><span class="cityname">'+r.p.name+'</span><span class="cityregion">'+r.p.region+', '+r.p.country+'</span></td>' +
+      '<td class="num">'+money(r.p.price)+'</td>' +
+      '<td class="num">'+pct(r.p.rate)+'</td>' +
+      '<td class="num">'+money(r.estMonthly)+'/mo</td>' +
+      '<td class="num">'+money(r.p.rent)+'/mo</td>' +
+      '<td class="num">'+r.ratio.toFixed(1)+'x</td>' +
+    '</tr>';
+  }).join('');
+
+  document.querySelectorAll('#w-tbody .pin-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pinnedWorldId = btn.dataset.id;
+      renderWorldTable();
+    });
+  });
+
+  // bars, sorted ascending by monthly regardless of table sort, for a clean staircase
+  const byMonthly = rows.slice().sort((a,b)=>a.estMonthly-b.estMonthly);
+  const maxMonthly = Math.max(...byMonthly.map(r=>r.estMonthly), 1);
+  document.getElementById('w-bars').innerHTML = byMonthly.map(r => {
+    const isPinned = r.p.id === pinnedWorldId;
+    return '<div class="bar-row"><div class="bar-label"><span>'+r.p.name+'</span><span class="num">'+money(r.estMonthly)+'/mo</span></div>' +
+      '<div class="bar-track"><div class="bar-fill '+(isPinned?'fill-a':'fill-b')+'" style="width:'+(r.estMonthly/maxMonthly*100)+'%;'+(isPinned?'':'opacity:0.55;')+'"></div></div></div>';
+  }).join('');
+
+  renderFunFacts(rows);
+}
+
+function renderFunFacts(rows){
+  const pinned = rows.find(r => r.p.id === pinnedWorldId) || rows[0];
+  const others = rows.filter(r => r.p.id !== pinnedWorldId);
+  if (!others.length) return;
+
+  const cheapest = others.slice().sort((a,b)=>a.estMonthly-b.estMonthly)[0];
+  const priciest = others.slice().sort((a,b)=>b.estMonthly-a.estMonthly)[0];
+  const cheapestRent = others.slice().sort((a,b)=>a.p.rent-b.p.rent)[0];
+
+  const facts = [];
+  if (pinned.estMonthly > 0 && cheapestRent.p.rent > 0){
+    const months = pinned.estMonthly / cheapestRent.p.rent;
+    facts.push('Your est. monthly cost to own in <b>'+pinned.p.name+'</b> ('+money(pinned.estMonthly)+'/mo) would cover about <span class="amberb">'+months.toFixed(1)+' months</span> of typical rent in '+cheapestRent.p.name+'.');
+  }
+  if (priciest.estMonthly > 0){
+    const ratio = priciest.estMonthly / Math.max(pinned.estMonthly,1);
+    facts.push('Owning in <b>'+priciest.p.name+'</b> runs about <span class="amberb">'+ratio.toFixed(1)+'&times;</span> your pinned monthly cost in '+pinned.p.name+'.');
+  }
+  if (cheapest.estMonthly > 0){
+    const ratio = pinned.estMonthly / Math.max(cheapest.estMonthly,1);
+    facts.push('Your pinned city costs about <span class="amberb">'+ratio.toFixed(1)+'&times;</span> as much per month to own as '+cheapest.p.name+', the cheapest on this list.');
+  }
+  const yearsToBuyCash = pinned.p.price / (cheapestRent.p.rent*12);
+  facts.push('At '+pinned.p.name+'-level monthly housing spend, you could rent a typical place in '+cheapestRent.p.name+' for roughly <span class="amberb">'+(pinned.estMonthly/cheapestRent.p.rent).toFixed(0)+' months</span> per month of your own payment.');
+
+  document.getElementById('w-funfacts-list').innerHTML = facts.slice(0,3).map(f => '<li>'+f+'</li>').join('');
+}
+
+function initWorldTab(){
+  document.getElementById('w-down').addEventListener('input', (e) => {
+    setText('w-down-read', e.target.value + '%');
+    renderWorldTable();
+  });
+  document.getElementById('w-sortsel').addEventListener('change', (e) => {
+    worldSortKey = e.target.value;
+    worldSortDir = 1;
+    renderWorldTable();
+  });
+  document.querySelectorAll('#w-table th[data-sort]').forEach(th => {
+    const trigger = () => {
+      const k = th.dataset.sort;
+      if (worldSortKey === k) worldSortDir *= -1; else { worldSortKey = k; worldSortDir = 1; }
+      document.getElementById('w-sortsel').value = k;
+      renderWorldTable();
+    };
+    th.addEventListener('click', trigger);
+    th.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); trigger(); }
+    });
+  });
+}
+
+/* ---------- WIRE UP RECALC ---------- */
+function recalcAll(){
+  calcBuyVsRent();
+  calcSellVsRentOut();
+  calcTurnoverVsFlip();
+  calcStayVsMove();
+}
+
+function bindLiveInputs(){
+  const ids = [
+    'b-price','b-down','b-rate','b-term','b-tax','b-ins','b-hoa','b-maint','b-closebuy','b-rent','b-rentersins','b-rentgrowth','b-appr','b-altreturn','b-sellcost','b-years',
+    's-price','s-balance','s-rate','s-loanyears','s-primary','s-rent','s-vacancy','s-mgmt','s-linsr','s-tax','s-maint','s-appr','s-sellcost','s-altreturn','s-years',
+    'f-price','f-balance','f-holding','f-sellcost','f-contingency','f-turncost','f-turnbump','f-turnmonths','f-flipcost','f-flipbump','f-flipmonths',
+    'm-currentrent','m-renewrent','m-staygrowth','m-newrent','m-movegrowth','m-movecost','m-overlap','m-years'
+  ];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      if (id === 'b-down') setText('b-down-read', el.value + '%');
+      if (id === 'b-years') setText('b-years-read', el.value + (el.value==1?' yr':' yrs'));
+      if (id === 's-years') setText('s-years-read', el.value + (el.value==1?' yr':' yrs'));
+      if (id === 'm-years') setText('m-years-read', el.value + (el.value==1?' yr':' yrs'));
+      if (id === 'f-contingency') setText('f-contingency-read', el.value + '%');
+      recalcAll();
+    });
+  });
+}
+
+function initAddressSearch(){
+  const input = document.getElementById('addr-input');
+  input.addEventListener('input', () => renderSuggestions(matchPresets(input.value)));
+  input.addEventListener('focus', () => { if (input.value) renderSuggestions(matchPresets(input.value)); });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.address-input-wrap')) document.getElementById('addr-suggest').classList.remove('is-open');
+  });
+  document.getElementById('btn-locate').addEventListener('click', () => {
+    if (!navigator.geolocation){ alert('Location is not available in this browser.'); return; }
+    const btn = document.getElementById('btn-locate');
+    btn.textContent = 'Locating…';
+    navigator.geolocation.getCurrentPosition(
+      (posn) => {
+        const { latitude, longitude } = posn.coords;
+        const nearest = nearestPreset(latitude, longitude);
+        document.getElementById('addr-input').value = nearest.name + ', ' + nearest.region;
+        applyPreset(nearest);
+        btn.textContent = '📍 Use my location';
+      },
+      () => {
+        btn.textContent = '📍 Use my location';
+        alert("Couldn't get your location — search a city or ZIP instead.");
+      },
+      { timeout: 8000 }
+    );
+  });
+}
+
+function init(){
+  initTabs();
+  initAddressSearch();
+  initWorldTab();
+  bindLiveInputs();
+  setText('b-down-read', '20%');
+  setText('b-years-read', '7 yrs');
+  setText('s-years-read', '7 yrs');
+  setText('m-years-read', '3 yrs');
+  setText('f-contingency-read', '15%');
+  setText('w-down-read', '20%');
+  applyPreset(CITY_PRESETS[0]);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
