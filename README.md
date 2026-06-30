@@ -18,16 +18,21 @@ Five tools, one address bar:
 
 Type a city, ZIP, or address in the search bar (try `94110` or `Tokyo`) to restage every calculator around local numbers, or tap **Use my location** for browser geolocation matched to the nearest city in the built-in dataset. Every field is editable — the lookup only sets starting defaults.
 
+The search covers **35 cities** (most major US metros plus a spread of cities worldwide) and degrades gracefully instead of going dead on an unrecognized address: it tries an exact/partial match first, then a nearest-by-ZIP guess for unrecognized ZIP codes, then a typo-tolerant fuzzy match (`"Sanfransisco"` still finds San Francisco), then validates the address for real against the **free US Census Bureau geocoder** (no key required) and maps it to the nearest accurate benchmark city, and only after all of that falls back to a one-click "Use National Average" option.
+
+**What this is not:** parcel-specific data. The Census geocoder confirms an address exists and gives coordinates — it does not return an assessed value, a Zestimate, or a listing price. True parcel-level data requires a licensed feed (ATTOM, Estated, Rentcast, or an MLS data agreement), which this tool intentionally does not scrape from Zillow/Redfin/LoopNet — all three prohibit that in their Terms of Service, and CoStar (LoopNet's parent) has a long history of litigating against scrapers. If you have your own key to one of those providers, the calculator's inputs are still just plain HTML fields — you can always type the real number in by hand.
+
 ### Suggested comps, on every page
 
-Each of the four decision tools (everything except "Around the World") has its own **Suggested comps** table under the results — clickable comparable scenarios modeled off the local benchmark, not live listings:
+All five tabs have their own **Suggested comps** table under the results — clickable comparable scenarios modeled off the local benchmark, not live listings:
 
 - **Buy vs. Rent** — Studio / 1BR / 2BR / 3BR price-and-rent comps by typical unit-size premium.
 - **Sell vs. Rent Out** — conservative / typical / optimistic achievable-rent scenarios.
 - **Turnover vs. Flip** — two tables, one per plan: light-refresh tiers (clean+paint → staging) feeding Plan A, and renovation tiers (kitchen+bath → full gut) feeding Plan B.
 - **Stay vs. Move** — nearby rental alternatives at different price points to plug in as "if you move."
+- **Around the World** — cities closest in estimated monthly cost to your pinned city, with a one-tap **Pin** to compare against any of them instead.
 
-Tap any row's **Use** button and it loads straight into the calculator's inputs and recalculates.
+Tap any row's **Use** (or **Pin**, on the World tab) button and it loads straight into the calculator and recalculates.
 
 ## Running it
 

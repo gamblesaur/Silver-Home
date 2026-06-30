@@ -105,6 +105,10 @@ body{
 }
 .address-suggest button:hover{background:var(--paper-2);}
 .address-suggest button .ssub{color:var(--ledger-soft);font-size:11.5px;display:block;}
+.address-suggest .suggest-note{
+  padding:9px 14px 5px;font-size:11.5px;color:var(--ledger-soft);font-style:italic;border-bottom:1px solid var(--paper-line);
+}
+.address-suggest button[data-id="us"]{font-weight:600;}
 .btn-locate{
   background:var(--chalk);color:var(--ink);border:0;border-radius:var(--radius);
   font-family:var(--font-body);font-weight:600;font-size:13px;padding:0 16px;cursor:pointer;
@@ -772,6 +776,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
       <div class="ftitle">Quick math, pinned to your city</div>
       <ul id="w-funfacts-list"></ul>
     </div>
+    <div class="comp-suggest" id="w-compsuggest" style="margin-bottom:18px;"></div>
     <div class="world-table-wrap">
       <table class="world-table" id="w-table">
         <thead>
@@ -795,7 +800,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   </section>
 
   <div class="foot-disclaimer">
-    <b>How the numbers work:</b> US figures are built from public indices &mdash; Zillow Home Value Index and Zumper rent data for specific cities, Redfin/NAR for the national median, Freddie Mac/Bankrate for the mortgage rate &mdash; collected in June 2026. International figures use Numbeo's price-per-square-metre and rent data on a flat 75&nbsp;m&sup2; (&asymp;810&nbsp;sq&nbsp;ft) city-centre apartment as a common stand-in, so they'll over- or under-state any specific house. National mortgage-rate averages are from Global Property Guide and vary a lot by lender, credit profile, and whether you're a resident or buying from abroad. Property tax, insurance, and local fees outside the US are simplified or omitted for the "Around the World" tab. None of this is financial, tax, or legal advice &mdash; it's a sandbox for comparing assumptions, so change any number to match your real situation.
+    <b>How the numbers work:</b> US figures are built from public indices &mdash; Zillow Home Value Index and Zumper rent data for specific cities, Redfin/NAR for the national median, Freddie Mac/Bankrate for the mortgage rate &mdash; collected in June 2026. International figures use Numbeo's price-per-square-metre and rent data on a flat 75&nbsp;m&sup2; (&asymp;810&nbsp;sq&nbsp;ft) city-centre apartment as a common stand-in, so they'll over- or under-state any specific house. National mortgage-rate averages are from Global Property Guide and vary a lot by lender, credit profile, and whether you're a resident or buying from abroad. Property tax, insurance, and local fees outside the US are simplified or omitted for the "Around the World" tab. <b>On address search:</b> typing a real street address validates it against the free US Census geocoder and maps it to the closest of our 35 preset cities &mdash; that confirms the address exists and finds the nearest accurate regional benchmark, but it is not a parcel-specific valuation (no Zestimate, no assessor record, no listing price). That level of detail requires a licensed data feed (e.g. ATTOM, Estated, Rentcast) that this tool doesn't have access to. None of this is financial, tax, or legal advice &mdash; it's a sandbox for comparing assumptions, so change any number to match your real situation.
   </div>
 </main>
 
@@ -810,47 +815,82 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
    June 2026. International figures: Numbeo price-per-sqm x 75sqm city-centre
    apartment + Numbeo 1BR rent; mortgage rates are national averages from
    Global Property Guide (Nov 2025) and general published averages, not
-   resident/lender-specific quotes. All figures are illustrative. */
+   resident/lender-specific quotes. `zip` is a representative 3-digit ZIP
+   prefix used only as a rough fallback when a typed ZIP doesn't exactly
+   match a known one. All figures are illustrative. */
 const CITY_PRESETS = [
-  { id:'sf', name:'San Francisco', region:'Bay Area', country:'USA', lat:37.7749, lng:-122.4194,
+  { id:'sf', name:'San Francisco', region:'Bay Area', country:'USA', lat:37.7749, lng:-122.4194, zip:941,
     price:1350000, rent:4000, rate:6.5, taxRate:1.2, term:30,
-    keywords:['san francisco','sf','94102','94103','94104','94105','94107','94108','94109','94110','94112','94114','94115','94116','94117','94118','94121','94122','94123','94124','94127','94131','94132','94133','94134','94158'] },
-  { id:'oakland', name:'Oakland', region:'Bay Area', country:'USA', lat:37.8044, lng:-122.2712,
+    keywords:['san francisco','sf','bay area','94102','94103','94104','94105','94107','94108','94109','94110','94112','94114','94115','94116','94117','94118','94121','94122','94123','94124','94127','94131','94132','94133','94134','94158'] },
+  { id:'oakland', name:'Oakland', region:'Bay Area', country:'USA', lat:37.8044, lng:-122.2712, zip:946,
     price:730000, rent:2050, rate:6.5, taxRate:1.2, term:30,
-    keywords:['oakland','94601','94602','94603','94605','94606','94607','94608','94609','94610','94611','94612','94618','94619','94621'] },
-  { id:'sanjose', name:'San Jose', region:'Bay Area', country:'USA', lat:37.3382, lng:-121.8863,
+    keywords:['oakland','bay area','east bay','94601','94602','94603','94605','94606','94607','94608','94609','94610','94611','94612','94618','94619','94621'] },
+  { id:'sanjose', name:'San Jose', region:'Bay Area', country:'USA', lat:37.3382, lng:-121.8863, zip:951,
     price:1440000, rent:2600, rate:6.5, taxRate:1.2, term:30,
-    keywords:['san jose','95110','95111','95112','95113','95116','95117','95118','95119','95120','95121','95122','95123','95124','95125','95126','95127','95128','95129','95130','95131','95132','95133','95134','95135','95136','95138','95139','95148'] },
+    keywords:['san jose','bay area','south bay','silicon valley','95110','95111','95112','95113','95116','95117','95118','95119','95120','95121','95122','95123','95124','95125','95126','95127','95128','95129','95130','95131','95132','95133','95134','95135','95136','95138','95139','95148'] },
   { id:'us', name:'National Average', region:'USA', country:'USA', lat:39.8283, lng:-98.5795,
     price:398000, rent:1519, rate:6.5, taxRate:1.1, term:30,
     keywords:['usa','united states','national','average','america'] },
-  { id:'nyc', name:'New York City', region:'New York', country:'USA', lat:40.7128, lng:-74.0060,
+  { id:'nyc', name:'New York City', region:'New York', country:'USA', lat:40.7128, lng:-74.0060, zip:100,
     price:818000, rent:4680, rate:6.5, taxRate:1.0, term:30,
-    keywords:['new york','nyc','ny','manhattan','brooklyn','queens'] },
-  { id:'boston', name:'Boston', region:'Massachusetts', country:'USA', lat:42.3601, lng:-71.0589,
+    keywords:['new york','nyc','ny','manhattan','brooklyn','queens','bronx','staten island'] },
+  { id:'losangeles', name:'Los Angeles', region:'California', country:'USA', lat:34.0522, lng:-118.2437, zip:900,
+    price:920000, rent:2200, rate:6.5, taxRate:1.1, term:30,
+    keywords:['los angeles','la','california','ca','hollywood','santa monica','venice'] },
+  { id:'sandiego', name:'San Diego', region:'California', country:'USA', lat:32.7157, lng:-117.1611, zip:921,
+    price:937000, rent:2200, rate:6.5, taxRate:1.1, term:30,
+    keywords:['san diego','california','ca','socal'] },
+  { id:'phoenix', name:'Phoenix', region:'Arizona', country:'USA', lat:33.4484, lng:-112.0740, zip:850,
+    price:400644, rent:1190, rate:6.5, taxRate:0.6, term:30,
+    keywords:['phoenix','arizona','az'] },
+  { id:'lasvegas', name:'Las Vegas', region:'Nevada', country:'USA', lat:36.1699, lng:-115.1398, zip:891,
+    price:395715, rent:1190, rate:6.5, taxRate:0.5, term:30,
+    keywords:['las vegas','vegas','nevada','nv'] },
+  { id:'houston', name:'Houston', region:'Texas', country:'USA', lat:29.7604, lng:-95.3698, zip:770,
+    price:264789, rent:1130, rate:6.5, taxRate:1.9, term:30,
+    keywords:['houston','texas','tx'] },
+  { id:'dallas', name:'Dallas', region:'Texas', country:'USA', lat:32.7767, lng:-96.7970, zip:752,
+    price:309505, rent:1350, rate:6.5, taxRate:2.0, term:30,
+    keywords:['dallas','texas','tx','fort worth'] },
+  { id:'philadelphia', name:'Philadelphia', region:'Pennsylvania', country:'USA', lat:39.9526, lng:-75.1652, zip:191,
+    price:221032, rent:1490, rate:6.5, taxRate:1.1, term:30,
+    keywords:['philadelphia','philly','pennsylvania','pa'] },
+  { id:'dc', name:'Washington', region:'D.C.', country:'USA', lat:38.9072, lng:-77.0369, zip:200,
+    price:618651, rent:2300, rate:6.5, taxRate:0.6, term:30,
+    keywords:['washington dc','washington d.c.','dc','district of columbia'] },
+  { id:'minneapolis', name:'Minneapolis', region:'Minnesota', country:'USA', lat:44.9778, lng:-93.2650, zip:554,
+    price:328024, rent:1300, rate:6.5, taxRate:1.1, term:30,
+    keywords:['minneapolis','twin cities','minnesota','mn','st paul','saint paul'] },
+  { id:'portland', name:'Portland', region:'Oregon', country:'USA', lat:45.5152, lng:-122.6784, zip:972,
+    price:538106, rent:1400, rate:6.5, taxRate:1.0, term:30,
+    keywords:['portland','pdx','oregon','or'] },
+  { id:'honolulu', name:'Honolulu', region:'Hawaii', country:'USA', lat:21.3069, lng:-157.8583, zip:968,
+    price:620000, rent:2300, rate:6.5, taxRate:0.3, term:30,
+    keywords:['honolulu','hawaii','hi','oahu'] },
+  { id:'boston', name:'Boston', region:'Massachusetts', country:'USA', lat:42.3601, lng:-71.0589, zip:021,
     price:713000, rent:3000, rate:6.5, taxRate:1.2, term:30,
-    keywords:['boston','massachusetts'] },
-  { id:'miami', name:'Miami', region:'Florida', country:'USA', lat:25.7617, lng:-80.1918,
+    keywords:['boston','massachusetts','ma'] },
+  { id:'miami', name:'Miami', region:'Florida', country:'USA', lat:25.7617, lng:-80.1918, zip:331,
     price:595000, rent:2590, rate:6.5, taxRate:1.0, term:30,
-    keywords:['miami','florida'] },
-  { id:'chicago', name:'Chicago', region:'Illinois', country:'USA', lat:41.8781, lng:-87.6298,
+    keywords:['miami','florida','fl'] },
+  { id:'chicago', name:'Chicago', region:'Illinois', country:'USA', lat:41.8781, lng:-87.6298, zip:606,
     price:291000, rent:2260, rate:6.5, taxRate:2.1, term:30,
-    keywords:['chicago','illinois'] },
-  { id:'seattle', name:'Seattle', region:'Washington', country:'USA', lat:47.6062, lng:-122.3321,
+    keywords:['chicago','illinois','il','chi-town','chitown'] },
+  { id:'seattle', name:'Seattle', region:'Washington', country:'USA', lat:47.6062, lng:-122.3321, zip:981,
     price:760000, rent:1950, rate:6.5, taxRate:0.95, term:30,
-    keywords:['seattle','washington'] },
-  { id:'denver', name:'Denver', region:'Colorado', country:'USA', lat:39.7392, lng:-104.9903,
+    keywords:['seattle','washington state','wa'] },
+  { id:'denver', name:'Denver', region:'Colorado', country:'USA', lat:39.7392, lng:-104.9903, zip:802,
     price:568728, rent:1580, rate:6.5, taxRate:0.55, term:30,
-    keywords:['denver','colorado'] },
-  { id:'austin', name:'Austin', region:'Texas', country:'USA', lat:30.2672, lng:-97.7431,
+    keywords:['denver','colorado','co'] },
+  { id:'austin', name:'Austin', region:'Texas', country:'USA', lat:30.2672, lng:-97.7431, zip:787,
     price:557292, rent:1420, rate:6.5, taxRate:1.8, term:30,
-    keywords:['austin','texas'] },
-  { id:'atlanta', name:'Atlanta', region:'Georgia', country:'USA', lat:33.7490, lng:-84.3880,
+    keywords:['austin','texas','tx'] },
+  { id:'atlanta', name:'Atlanta', region:'Georgia', country:'USA', lat:33.7490, lng:-84.3880, zip:303,
     price:379911, rent:1660, rate:6.5, taxRate:0.9, term:30,
-    keywords:['atlanta','georgia'] },
+    keywords:['atlanta','georgia','ga'] },
   { id:'london', name:'London', region:'England', country:'UK', lat:51.5072, lng:-0.1276,
     price:1459000, rent:2923, rate:4.5, taxRate:0.3, term:25,
-    keywords:['london','england','united kingdom','uk'] },
+    keywords:['london','england','united kingdom','uk','britain'] },
   { id:'paris', name:'Paris', region:'Île-de-France', country:'France', lat:48.8566, lng:2.3522,
     price:1103000, rent:1533, rate:3.3, taxRate:0.5, term:20,
     keywords:['paris','france'] },
@@ -976,25 +1016,178 @@ function nearestPreset(lat, lng){
   return best;
 }
 
-/* ---------- ADDRESS SEARCH ---------- */
-function matchPresets(query){
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
+/* ---------- ADDRESS SEARCH ----------
+   Tiered so typing never just goes dead:
+   1) strong substring/keyword match against the dataset
+   2) if query looks like a US ZIP and nothing matched, nearest-by-ZIP-prefix
+   3) if still nothing, typo-tolerant fuzzy match on city/region names
+   4) if still nothing, a single "no exact match" row offering National Average */
+function levenshtein(a, b){
+  const m = a.length, n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  let prev = Array.from({length:n+1}, (_,j)=>j);
+  for (let i = 1; i <= m; i++){
+    const cur = [i];
+    for (let j = 1; j <= n; j++){
+      cur[j] = a[i-1] === b[j-1]
+        ? prev[j-1]
+        : 1 + Math.min(prev[j-1], prev[j], cur[j-1]);
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+function strongMatches(q){
+  const qWords = q.split(/[\s,]+/).filter(Boolean);
   return CITY_PRESETS.filter(p => {
     if (p.name.toLowerCase().includes(q)) return true;
     if (p.region.toLowerCase().includes(q)) return true;
-    return p.keywords.some(k => k.includes(q) || q.includes(k));
-  }).slice(0, 8);
+    if (p.country.toLowerCase().includes(q)) return true;
+    return p.keywords.some(k => {
+      // Short codes (state abbreviations, "la", "sf", "dc", "uk"...) are too short
+      // to substring-match safely — "co" would match inside "chigaco" otherwise.
+      // Require those to appear as a standalone word in the query instead.
+      if (k.length <= 4) return qWords.includes(k);
+      return k.includes(q) || q.includes(k);
+    });
+  });
 }
-function renderSuggestions(list){
+function zipNearestMatches(q){
+  const digits = q.match(/\b\d{5}\b/);
+  if (!digits) return [];
+  const prefix = parseInt(digits[0].slice(0,3), 10);
+  if (!isFinite(prefix)) return [];
+  const withZip = CITY_PRESETS.filter(p => p.zip !== undefined);
+  if (!withZip.length) return [];
+  return withZip
+    .map(p => ({ p, d: Math.abs(p.zip - prefix) }))
+    .sort((a,b) => a.d - b.d)
+    .slice(0, 3)
+    .map(x => x.p);
+}
+function fuzzyMatches(q){
+  if (q.length < 3) return [];
+  const scored = CITY_PRESETS.map(p => {
+    const name = p.name.toLowerCase();
+    const dist = Math.min(
+      levenshtein(q, name),
+      levenshtein(q, name.split(' ')[0])
+    );
+    return { p, dist, len: Math.max(q.length, name.length) };
+  });
+  const threshold = Math.max(2, Math.ceil(Math.min(q.length, 12) * 0.4));
+  return scored
+    .filter(s => s.dist <= threshold)
+    .sort((a,b) => a.dist - b.dist)
+    .slice(0, 3)
+    .map(s => s.p);
+}
+function matchPresets(query){
+  const q = query.trim().toLowerCase();
+  if (!q) return { tier:'empty', items:[] };
+  const strong = strongMatches(q).slice(0, 8);
+  if (strong.length) return { tier:'strong', items:strong };
+  const zipped = zipNearestMatches(q);
+  if (zipped.length) return { tier:'zip', items:zipped, query:q };
+  const fuzzy = fuzzyMatches(q);
+  if (fuzzy.length) return { tier:'fuzzy', items:fuzzy, query:q };
+  return { tier:'none', items:[], query:q };
+}
+/* ---------- LIVE ADDRESS VALIDATION (last-resort fallback) ----------
+   The Census Bureau's free public geocoder doesn't support CORS, only
+   JSONP — so this loads a <script> tag and lets the response invoke a
+   one-off global callback. No key, no proxy, no ToS issue: it's the
+   official mechanism for client-side use of this API. Only used when
+   the local dataset truly finds nothing, since it's a network round trip. */
+let geocodeSeq = 0;
+function geocodeAddress(query, onDone){
+  const seq = ++geocodeSeq;
+  const cbName = '__censusGeocodeCb' + seq;
+  const script = document.createElement('script');
+  let settled = false;
+  const timer = setTimeout(() => finish(null), 6000);
+  function finish(result){
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    delete window[cbName];
+    if (script.parentNode) script.parentNode.removeChild(script);
+    if (seq === geocodeSeq) onDone(result);
+  }
+  window[cbName] = function(data){
+    try {
+      const match = data && data.result && data.result.addressMatches && data.result.addressMatches[0];
+      if (match){
+        finish({ matchedAddress: match.matchedAddress, lat: match.coordinates.y, lng: match.coordinates.x });
+      } else {
+        finish(null);
+      }
+    } catch (e) { finish(null); }
+  };
+  script.onerror = () => finish(null);
+  script.src = 'https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address='
+    + encodeURIComponent(query) + '&benchmark=Public_AR_Current&format=jsonp&callback=' + cbName;
+  document.head.appendChild(script);
+}
+let geocodeDebounce = null;
+function attemptLiveGeocode(query){
+  clearTimeout(geocodeDebounce);
   const box = document.getElementById('addr-suggest');
-  if (!list.length){ box.classList.remove('is-open'); box.innerHTML=''; return; }
-  box.innerHTML = list.map(p =>
-    '<button type="button" data-id="'+p.id+'">'+p.name+', '+p.region+
-    '<span class="ssub">'+p.country+' &middot; typical home '+moneyCompact(p.price)+' &middot; typical rent '+moneyCompact(p.rent)+'/mo</span></button>'
-  ).join('');
+  geocodeDebounce = setTimeout(() => {
+    const note = box.querySelector('.suggest-note');
+    if (note) note.textContent = 'Checking "' + query + '" against the US Census address database\u2026';
+    geocodeAddress(query, (result) => {
+      // bail if the input has changed since this lookup started
+      if (document.getElementById('addr-input').value.trim().toLowerCase() !== query) return;
+      if (!result){
+        const n = box.querySelector('.suggest-note');
+        if (n) n.textContent = 'No match for \u201c' + query + '\u201d in our ' + CITY_PRESETS.length + '-city dataset, and the Census database didn\u2019t recognize it either.';
+        return;
+      }
+      const nearest = nearestPreset(result.lat, result.lng);
+      box.innerHTML =
+        '<div class="suggest-note">Validated: &ldquo;' + result.matchedAddress + '&rdquo; &mdash; closest regional benchmark:</div>' +
+        '<button type="button" data-id="' + nearest.id + '">' + nearest.name + ', ' + nearest.region +
+        '<span class="ssub">' + nearest.country + ' &middot; typical home ' + moneyCompact(nearest.price) + ' &middot; typical rent ' + moneyCompact(nearest.rent) + '/mo</span></button>' +
+        '<button type="button" data-id="us">Use National Average (USA) instead' +
+        '<span class="ssub">If that benchmark city is too far from the real address</span></button>';
+      box.querySelectorAll('button[data-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = CITY_PRESETS.find(p => p.id === btn.dataset.id);
+          document.getElementById('addr-input').value = preset.name + ', ' + preset.region;
+          box.classList.remove('is-open');
+          applyPreset(preset);
+        });
+      });
+    });
+  }, 600);
+}
+
+function renderSuggestions(result){
+  const box = document.getElementById('addr-suggest');
+  const { tier, items, query } = result;
+  if (tier === 'empty'){ box.classList.remove('is-open'); box.innerHTML=''; clearTimeout(geocodeDebounce); return; }
+
+  let html = '';
+  if (tier === 'zip'){
+    html += '<div class="suggest-note">No exact match for that ZIP &mdash; closest benchmarks by ZIP code:</div>';
+  } else if (tier === 'fuzzy'){
+    html += '<div class="suggest-note">No exact match for &ldquo;'+query+'&rdquo; &mdash; did you mean:</div>';
+  }
+  if (tier === 'none'){
+    html += '<div class="suggest-note">No match for &ldquo;'+query+'&rdquo; in our '+CITY_PRESETS.length+'-city dataset.</div>' +
+      '<button type="button" data-id="us">Use National Average (USA) benchmarks' +
+      '<span class="ssub">A reasonable starting point &mdash; every number below is still editable</span></button>';
+  } else {
+    html += items.map(p =>
+      '<button type="button" data-id="'+p.id+'">'+p.name+', '+p.region+
+      '<span class="ssub">'+p.country+' &middot; typical home '+moneyCompact(p.price)+' &middot; typical rent '+moneyCompact(p.rent)+'/mo</span></button>'
+    ).join('');
+  }
+  box.innerHTML = html;
   box.classList.add('is-open');
-  box.querySelectorAll('button').forEach(btn => {
+  box.querySelectorAll('button[data-id]').forEach(btn => {
     btn.addEventListener('click', () => {
       const preset = CITY_PRESETS.find(p => p.id === btn.dataset.id);
       document.getElementById('addr-input').value = preset.name + ', ' + preset.region;
@@ -1002,6 +1195,12 @@ function renderSuggestions(list){
       applyPreset(preset);
     });
   });
+
+  if (tier === 'none' && query.length >= 6 && /[a-z]/.test(query)){
+    attemptLiveGeocode(query);
+  } else {
+    clearTimeout(geocodeDebounce);
+  }
 }
 
 function applyPreset(preset){
@@ -1077,9 +1276,10 @@ function renderCompSuggest(containerId, hint, rows, note, headers){
   if (!el) return;
   const headRow = headers ? '<tr class="cs-headrow">' + '<td></td>' + headers.map(h=>'<td class="cs-val cs-head">'+h+'</td>').join('') + '<td></td></tr>' : '';
   const body = rows.map(r => {
-    const btn = r.isCurrent
-      ? '<button class="comp-use-btn is-current" disabled>Current</button>'
-      : '<button class="comp-use-btn" data-apply=\'' + JSON.stringify(r.apply) + '\'>Use</button>';
+    let btn;
+    if (r.isCurrent) btn = '<button class="comp-use-btn is-current" disabled>'+(r.currentLabel||'Current')+'</button>';
+    else if (r.pin) btn = '<button class="comp-use-btn" data-pin="'+r.pin+'">Pin</button>';
+    else btn = '<button class="comp-use-btn" data-apply=\'' + JSON.stringify(r.apply) + '\'>Use</button>';
     return '<tr>' +
       '<td class="cs-label">'+r.label+'</td>' +
       r.vals.map(v => '<td class="cs-val">'+v+'</td>').join('') +
@@ -1092,15 +1292,22 @@ function renderCompSuggest(containerId, hint, rows, note, headers){
     (note ? '<div class="cs-note">'+note+'</div>' : '');
 }
 document.addEventListener('click', (e) => {
-  const btn = e.target.closest('.comp-use-btn[data-apply]');
-  if (!btn) return;
-  let data;
-  try { data = JSON.parse(btn.dataset.apply); } catch (err) { return; }
-  Object.keys(data).forEach(id => {
-    const field = document.getElementById(id);
-    if (field) field.value = data[id];
-  });
-  recalcAll();
+  const applyBtn = e.target.closest('.comp-use-btn[data-apply]');
+  if (applyBtn){
+    let data;
+    try { data = JSON.parse(applyBtn.dataset.apply); } catch (err) { return; }
+    Object.keys(data).forEach(id => {
+      const field = document.getElementById(id);
+      if (field) field.value = data[id];
+    });
+    recalcAll();
+    return;
+  }
+  const pinBtn = e.target.closest('.comp-use-btn[data-pin]');
+  if (pinBtn){
+    pinnedWorldId = pinBtn.dataset.pin;
+    renderWorldTable();
+  }
 });
 
 /* ======================================================================
@@ -1506,6 +1713,26 @@ function renderWorldTable(){
   }).join('');
 
   renderFunFacts(rows);
+  renderWorldCompSuggest(rows);
+}
+
+function renderWorldCompSuggest(rows){
+  const pinned = rows.find(r => r.p.id === pinnedWorldId) || rows[0];
+  const closest = rows
+    .filter(r => r.p.id !== pinnedWorldId)
+    .map(r => ({ r, d: Math.abs(r.estMonthly - pinned.estMonthly) }))
+    .sort((a,b) => a.d - b.d)
+    .slice(0, 4)
+    .map(x => x.r);
+
+  renderCompSuggest('w-compsuggest', 'similar monthly cost to ' + pinned.p.name, [
+    { label: pinned.p.name + ' (pinned)', vals:[money(pinned.p.price), money(pinned.estMonthly)+'/mo'], isCurrent:true, currentLabel:'Pinned' },
+    ...closest.map(r => ({
+      label: r.p.name + ', ' + r.p.country,
+      vals:[money(r.p.price), money(r.estMonthly)+'/mo'],
+      pin: r.p.id
+    }))
+  ], 'Cities closest in estimated monthly cost to own. Tap Pin to compare against that one instead.', ['Home price','Est. monthly']);
 }
 
 function renderFunFacts(rows){
